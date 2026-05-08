@@ -1,0 +1,17 @@
+Type,SKU,Name,Published,Featured,Visibility in catalog,Short description,Description,Regular price,Categories,Images
+simple,CEM-001,Portland cement 25kg,1,0,visible,Visokokvalitetan portland cement za sve vrste građevinskih radova,Visokokvalitetan portland cement za sve vrste građevinskih radova. Pogodan za betoniranje, malterisanje i zidanje. Pakovanje 25 kg.,850,Cement,category-cement.jpg
+simple,CEM-002,Beli cement 25kg,1,1,visible,Premium beli cement za dekorativne radove,Premium beli cement za dekorativne radove i fine završne obrade. Idealan za fugovanje i bele maltere. Pakovanje 25 kg.,1200,Cement,category-cement.jpg
+simple,CEM-003,Cement za malterisanje 40kg,1,0,visible,Specijalizovani cement za malterisanje zidova,Specijalizovani cement za malterisanje unutrašnjih i spoljašnjih zidova. Lako se obrađuje i ima odličnu adheziju. Pakovanje 40 kg.,950,Cement,category-cement.jpg
+simple,CEM-004,Brzovezujući cement 25kg,1,0,visible,Cement sa brzim vremenom vezivanja,Cement sa brzim vremenom vezivanja za hitne popravke i ugradnju. Pakovanje 25 kg.,1100,Cement,category-cement.jpg
+simple,BOJ-001,Fasadna boja bela 15L,1,1,visible,Kvalitetna fasadna boja za spoljašnje zidove,Kvalitetna fasadna boja na akrilnoj bazi za spoljašnje zidove. Otporna na UV zračenje i atmosferske uticaje. Pakovanje 15 L.,4500,Boje i fasade,category-paint.jpg
+simple,BOJ-002,Unutrašnja boja 10L,1,0,visible,Periva unutrašnja boja za sve prostorije,Periva unutrašnja disperziona boja za sve prostorije. Bez mirisa i brzo se suši. Pakovanje 10 L.,2800,Boje i fasade,category-paint.jpg
+simple,BOJ-003,Temeljna boja 5L,1,0,visible,Osnovna boja za pripremu površina,Osnovna boja za pripremu površina pre nanošenja završnog sloja. Pakovanje 5 L.,1800,Boje i fasade,category-paint.jpg
+simple,BOJ-004,Lak za drvo 2.5L,1,0,visible,Zaštitni lak za drvene površine,Zaštitni lak za drvene površine u enterijeru i eksterijeru. Otporan na vlagu i ogrebotine. Pakovanje 2.5 L.,2200,Boje i fasade,category-paint.jpg
+simple,IZO-001,Stiropor 5cm 1m²,1,0,visible,Termoizolacione stiropor ploče,Termoizolacione stiropor ploče debljine 5 cm. Cena po kvadratnom metru.,350,Izolacija,category-insulation.jpg
+simple,IZO-002,Kamena vuna 10cm,1,1,visible,Zvučna i termička izolacija od kamene vune,Zvučna i termička izolacija od kamene vune debljine 10 cm. Negoriva i paropropusna.,650,Izolacija,category-insulation.jpg
+simple,IZO-003,Hidroizolacija 10m²,1,0,visible,Bitumenska hidroizolaciona membrana,Bitumenska hidroizolaciona membrana za ravne i kose krovove. Pokriva 10 m².,3500,Izolacija,category-insulation.jpg
+simple,IZO-004,XPS ploče 8cm,1,0,visible,Ekstrudirana polistirenska izolacija,Ekstrudirana polistirenska izolacija debljine 8 cm. Visoka pritisna čvrstoća i niska upijajnost vode.,550,Izolacija,category-insulation.jpg
+simple,ALA-001,Profesionalni čekić,1,0,visible,Čelični čekić sa drvenom drškom 500g,Profesionalni čelični čekić sa ergonomskom drvenom drškom. Težina 500 g.,1500,Alat,category-tools.jpg
+simple,ALA-002,Set odvijača 8kom,1,1,visible,Komplet odvijača raznih veličina,Komplet od 8 odvijača raznih veličina (krstasti i ravni) sa magnetnim vrhovima.,2200,Alat,category-tools.jpg
+simple,ALA-003,Metar 5m,1,0,visible,Profesionalni metar sa blokadom,Profesionalni metar dužine 5 m sa automatskom blokadom i kopčom za pojas.,800,Alat,category-tools.jpg
+simple,ALA-004,Libela 60cm,1,0,visible,Aluminijumska libela sa 3 nivoa,Aluminijumska libela dužine 60 cm sa 3 nivoa (horizontalni, vertikalni, 45°).,1800,Alat,category-tools.jpg
