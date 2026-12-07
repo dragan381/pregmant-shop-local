@@ -4,11 +4,11 @@ Guidance for Claude Code when working in this repository.
 
 ## Project at a glance
 
-**PREGMAT** is a webshop for a **real client**: a Serbian construction-materials and tools supplier. Customers browse products, add them to a cart and submit an order. The order is **sent by email to the shop; there is no online payment**. The shop contacts the customer to confirm.
+**PREGMAT** is a webshop for a **real client**: a Serbian construction-materials and tools supplier. Customers browse the catalogue, add products to a request (**"zahtev"**, never "korpa" in the UI) and submit it. The request is **non-binding and sent by email to the shop; there is no online payment, and the site holds no stock numbers**. The shop agrees price, quantity and delivery with the customer by phone (or by email when the customer left one and does not answer). The owner only flags products as "Nema na stanju" in the admin. The catalogue holds at most about 500 products, and the shop gets about 5 requests per week today.
 
 - **Customers:** mainly **professional contractors and tradespeople** (izvođači, majstori), so write copy and UX for people who buy often and in larger quantities.
-- **Client (shop owner):** has **basic computer skills**. They must add, edit and delete products, prices, stock and images **on their own**, without a developer. Every admin decision must favour simplicity.
-- **Target:** a working launch within **about 1 month** (from December 2026). Prefer a solid minimal version over nice-to-haves, and keep a list of what's deferred.
+- **Client (shop owner):** has **basic computer skills**. They must add, edit and delete products, prices and images, and flag a product as out of stock, **on their own**, without a developer. Every admin decision must favour simplicity.
+- **Target:** launch **as soon as possible**, with no fixed date (the earlier aim was about 1 month from December 2026). Go live when the go-live gate in [docs/rpi/pregmat-redesign-payload/requirements.md](docs/rpi/pregmat-redesign-payload/requirements.md) (goal G-04) passes. Prefer a solid minimal version over nice-to-haves, and keep a list of what's deferred.
 - **Developer:** a solo developer (.NET background, 2 years of React) working with an AI-assisted workflow (requirements → plan → implementation).
 
 ### Current state and direction
@@ -21,7 +21,7 @@ Guidance for Claude Code when working in this repository.
 | Deploy today | Static export to GitHub Pages from `main` (see Git workflow below). |
 | **Chosen direction** | **Embed Payload CMS v3 in this Next.js app** to get a database, an admin panel at `/admin`, image uploads and order emails. Plan: [plans/payload-cms-migration-plan.md](plans/payload-cms-migration-plan.md). **Not started.** Phase 0 (compatibility spike) comes first. |
 | WordPress attempt | Archived. [wordpress-migration/](wordpress-migration/) on branch `migration-to-wordpress` is kept for reference only. Don't continue it or delete it. |
-| Hosting for Payload | **Undecided.** Payload needs a Node server and Postgres, so GitHub Pages can't host it. Options are in the plan (free tiers such as Vercel + Neon + R2/Blob, or a VPS). Don't lock the code to one provider. |
+| Hosting for Payload | **Undecided.** Payload needs a Node server and Postgres, so GitHub Pages can't host it. Options are in the plan (free tiers such as Vercel + Neon + R2/Blob, or a VPS). Don't lock the code to one provider. The client's company owns and pays for all hosting accounts and registers the `.rs` domain itself. |
 
 ### Future features: design so these stay possible
 
@@ -72,10 +72,11 @@ npm run lint      # ESLint (next lint)
 Follow [plans/payload-cms-migration-plan.md](plans/payload-cms-migration-plan.md) **phase by phase**. Each phase is a separate feature branch and ends with lint, build and a manual check.
 
 - **Phase 0 first:** Payload requires specific Next.js, React and Node versions. This project is on React 18.3, and Payload / Next 15 App Router expect React 19. Check the **current** Payload docs (use context7 or the web) before you install anything. Don't rely on memory for Payload APIs or version requirements.
-- **Never trust client prices or stock.** When an order is submitted, reload prices and stock from the database on the server, validate the order with Zod, and decrement stock in a transaction.
+- **Never trust client prices or availability.** When a request is submitted, reload prices and the out-of-stock flag from the database on the server, validate the request with Zod, and reject lines whose product is flagged, hidden or deleted. There are no stock numbers: no stock check, no stock decrement and no restock on cancel.
+- **Order model (client call 2026-12-06):** the order is a non-binding request, so every total is an estimate ("Okvirni iznos"). Quantities may be decimal (e.g. 2,5 m²) with no minimum or step checks. The customer gets only the confirmation screen and **no email**; the owner is notified by email plus a second channel (open question Q-26 in the requirements, Viber costs at least about €100 a month). No order email is sent from Gmail: use a test email service in development and a transactional service (Resend, Postmark or Brevo) with SPF, DKIM and DMARC on the client's own domain at go-live.
 - **The admin panel is for a non-technical client:** Serbian labels and descriptions on every field, advanced fields hidden, an editor role limited to products, categories, media, site content and orders (read and status only), and image size hints (e.g. "preporučeno 1200×800").
 - Client-editable site content goes in Payload **globals**, not hard-coded values. That covers hero text, contact details, footer, the **promo banner** (image, text, link, on/off, optional end date), **trust-bar items** and the order-notification email address.
-- **Product fields required by the redesign:** `sku` (šifra, unique), `unit` (kom, kg, m², m, l, pak), `packaging` (e.g. "vreća 25 kg", "pak = 6 m²"), price **per unit**, `stock` with a derived status (Na stanju / Malo na stanju / Nema na stanju), and multiple images. Add these to the plan's `products` collection.
+- **Product fields required by the redesign:** `sku` (šifra, unique), `unit` (kom, kg, m², m, l, pak), `packaging` (e.g. "vreća 25 kg", "pak = 6 m²"), price **per unit**, an `outOfStock` switch labelled "Nema na stanju" (there is no stock number), optional `minQuantity` and `quantityStep` (stored, never enforced), SEO title and description, and multiple images. Name, description and SEO fields are localizable, with only sr-Latn active. Add these to the plan's `products` collection.
 - Secrets go in `.env.local`, with an `.env.example` listing the variable names: `DATABASE_URI`, `PAYLOAD_SECRET`, storage keys and email keys.
 - Spam protection on the order form: a honeypot field plus basic rate limiting.
 
@@ -92,7 +93,7 @@ The developer isn't a UI specialist. Propose concrete design decisions and expla
 
 ### Direction: clean professional catalogue
 
-- **Keep it simple, but make it useful.** Contractors come to find a product, check the price, unit and stock, and order fast. Function comes before decoration.
+- **Keep it simple, but make it useful.** Contractors come to find a product, check the price and unit, and send a request fast. Function comes before decoration.
 - Bright, calm surfaces with **one accent colour (orange)**, clear hierarchy and dense but readable information. Think of a professional supplier catalogue, not a lifestyle shop.
 - No decorative gimmicks: no hover lift or zoom effects, no auto-playing carousels, no gradients over content, no stock-photo filler.
 - **Prefer grids and lists over carousels** for categories and products, because a carousel hides content. One carousel at most, and only for promotions.
@@ -100,7 +101,7 @@ The developer isn't a UI specialist. Propose concrete design decisions and expla
 ### Mobile first
 
 - Design for **390px width first**, then scale up to tablet and desktop (1280px+). Contractors often order from a phone on site.
-- Tap targets of at least **44×44px**. The quantity stepper and "Dodaj u korpu" must be easy to use with one thumb.
+- Tap targets of at least **44×44px**. The quantity stepper and "Dodaj u zahtev" must be easy to use with one thumb.
 - On mobile, **search** and **cart** must always be reachable (sticky header), and so must a **call button** (`tel:` link to the shop's phone).
 - Filters open in a bottom sheet or drawer on mobile (shadcn `Sheet`/`Drawer`) and sit in a sidebar or top bar on desktop.
 
@@ -112,7 +113,7 @@ The developer isn't a UI specialist. Propose concrete design decisions and expla
   - Prices: dark foreground, bold.
   - Orange text or links on white: use a darker shade, such as `hsl(30 90% 35%)` (about 5:1). Add it as a theme token (e.g. `--accent-text`) instead of hard-coding it.
   - Check every new colour pair for at least 4.5:1 (text) or 3:1 (large text and UI parts).
-- Neutral "concrete" grays for surfaces and borders. Status colours always come **with a text label**, never colour alone: green Na stanju, amber Malo na stanju, red or gray Nema na stanju.
+- Neutral "concrete" grays for surfaces and borders. Status colours always come **with a text label**, never colour alone. Only unavailable products get a status: a red or gray "Nema na stanju" badge. Available products show no label.
 - **Typography:** keep a single sans-serif family (currently Roboto; propose a change only with a reason). Use `tabular-nums` for prices, quantities and SKUs so columns line up. Use a clear size scale with only a few sizes.
 - Keep the logo as a text wordmark ("PREGMAT") until the client supplies a logo.
 - **Light theme is the priority.** Keep the dark-mode tokens working, but don't design for dark mode or add a toggle unless asked.
@@ -125,9 +126,9 @@ Use Serbian Latin URL slugs without diacritics:
 |---|---|---|
 | Home | `/` | Short value proposition with **search**, category grid, current promotions (akcije), client-editable promo banner, trust info, contact |
 | Category | `/kategorije/[slug]` | Product list with filters (availability, price, sort), pagination in the URL (`?strana=2`) so links can be shared, and a short category text for SEO |
-| Product | `/proizvodi/[slug]` | Image gallery, name, šifra, price per unit, packaging, stock status, quantity + add to cart, description, specification table, related products |
+| Product | `/proizvodi/[slug]` | Image gallery, name, šifra, price per unit, packaging, "Nema na stanju" badge when flagged, quantity + "Dodaj u zahtev", description, specification table, related products |
 | Search | `/pretraga?q=` | The same list layout as Category |
-| Cart / order | drawer + `/korpa` | The drawer for a quick view; a full page for the order form and the confirmation (with an order number) |
+| Request (cart) | drawer + `/zahtev` | The drawer for a quick view; a full page for the request form and the confirmation (with an order number) |
 | Info | `/kontakt`, `/o-nama`, `/dostava`, `/reklamacije`, `/privatnost` | Contact with map and click-to-call, delivery and pickup, complaints and privacy (required for trust and the law) |
 
 Each page has a unique `<title>`, a meta description, one `<h1>`, breadcrumbs on category and product pages, and Product/BreadcrumbList structured data.
@@ -145,17 +146,18 @@ Every product card or list row shows:
 
 - An image, or a **consistent fallback** (a neutral placeholder with the category icon) when there's no photo
 - The name (two lines max), **šifra** (SKU, small and muted), and **unit and packaging** (e.g. "vreća 25 kg")
-- **Price per unit** (e.g. `850 RSD / kom`) and the **stock status** badge
-- A **quantity stepper and "Dodaj u korpu" directly on the card**, so quick ordering works without opening the product page. These are disabled, with a clear label, when the product is out of stock.
+- **Price per unit** (e.g. `850 RSD / kom`), and a **"Nema na stanju" badge** only when the owner has flagged the product
+- A **quantity stepper and "Dodaj u zahtev" directly on the card**, so quick ordering works without opening the product page. For a flagged product they are replaced by "Pozovite za dostupnost" with a `tel:` link, and the product stays visible and searchable.
 - An "Akcija" badge (with the old price struck through, if there is one)
 
 Replace the "Pogledaj više" description toggle with a link to the product page (the whole card title or image is a link). Offer a **grid/list view toggle** on listings, because contractors scan faster in a list.
 
-### Cart and order
+### Request (cart) and order
 
-- Cart rows show the name, šifra, unit, quantity stepper, line total and a remove action. The total is always visible.
-- Order form: name, phone, address and note are required as today, and email is optional. Leave room for optional company fields (**Firma, PIB**) for future B2B, hidden behind a "Poručujem kao firma" checkbox.
-- Validation messages are in Serbian and appear next to the field. After submitting, show a confirmation screen with the order number and the text "kontaktiraćemo vas".
+- Request rows show the name, šifra, unit, quantity stepper, line total and a remove action. The total is always visible and labelled "Okvirni iznos" (an estimate; the final price is agreed by phone). Quantities may be decimal, with no minimum or step checks.
+- Request form: name, **phone** and address are required, and email and note are optional (the owner uses the email only to write to the customer by hand). Leave room for optional company fields (**Firma, PIB**) for future B2B, hidden behind a "Poručujem kao firma" checkbox.
+- Directly above the submit button: "Ovo je neobavezujući zahtev. Kontaktiraćemo vas radi dogovora o ceni, količini i isporuci. Ništa se ne plaća u ovom koraku." The button reads "Pošalji zahtev za porudžbinu".
+- Validation messages are in Serbian and appear next to the field. After submitting, show only a confirmation screen with the order number and "Vaš zahtev je primljen. Kontaktiraćemo vas radi dogovora o ceni, količini i isporuci." No email goes to the customer.
 
 ### Components and implementation
 
@@ -170,7 +172,7 @@ Replace the "Pogledaj više" description toggle with a link to the product page 
 The client will provide real photos and data later. Until then, placeholder data must be **large enough to exercise every UI feature**, such as pagination, filters, search, sorting and empty states:
 
 - At least **10 categories** and at least **10 products per category** (100+ products in total).
-- Include edge cases: products **without a photo** (to test the fallback), out of stock, low stock, on promotion (with an old price), very long names, and different units and packaging.
+- Include edge cases: products **without a photo** (to test the fallback), flagged "Nema na stanju", on promotion (with an old price), very long names, and different units and packaging.
 - Use clearly fake but realistic Serbian construction-material names. Use the 5 existing images in `public/images/` (reused per category) or neutral placeholders. Don't download copyrighted product photos.
 - Keep the placeholder data in one place (`data/products.ts` now, the Payload seed script later), so it can be swapped for real data easily.
 
@@ -178,7 +180,7 @@ The client will provide real photos and data later. Until then, placeholder data
 
 No framework is installed yet. The plan is:
 
-- **Vitest** for logic: cart calculations, order validation, price and stock checks, and the Payload-to-UI type mapping.
+- **Vitest** for logic: cart calculations, order validation, price and availability checks, and the Payload-to-UI type mapping.
 - **Playwright** for a few end-to-end flows: browse → filter → add to cart → submit order, plus a check of the out-of-stock state.
 
 Set up Vitest in redesign phase R0 and Playwright in R9 (see the UI redesign plan), then extend both during the Payload phases. For new logic, add or suggest tests in the same change. Until then, verify with `npm run lint`, `npm run build` and a manual check of the affected UI on mobile (390px) and desktop widths.
@@ -196,7 +198,7 @@ Set up Vitest in redesign phase R0 and Playwright in R9 (see the UI redesign pla
 - Keep changes scoped to the current phase or task. Note unrelated problems instead of fixing them silently.
 - The UI is being redesigned. Follow the UI and design guidelines above, propose design decisions with a short reason, and implement visual changes only after approval.
 - Check current docs (context7 or the web) for Payload, Next.js and hosting or email providers before you rely on version-specific APIs or prices.
-- Point out risks, especially for the 1-month launch goal, the client's ease of use, and anything that would block B2B pricing or a second language later.
+- Point out risks, especially anything that delays go-live, the client's ease of use, and anything that would block B2B pricing or a second language later.
 
 ## Reference docs in this repo
 
@@ -205,3 +207,39 @@ Set up Vitest in redesign phase R0 and Playwright in R9 (see the UI redesign pla
 - [plans/ui-redesign-plan.md](plans/ui-redesign-plan.md): the UI redesign plan (R0–R9), the data model, wireframes, and the order of work relative to Payload.
 - [docs/claude-setup-guide.md](docs/claude-setup-guide.md): Claude Code skills, agents and plugins setup for web projects.
 - [wordpress-migration/STATUS.md](wordpress-migration/STATUS.md): the archived WordPress attempt and where it stopped. The reasons it was dropped are in the Payload plan's "Why not the alternatives" section.
+
+## RPI workflow
+
+This project uses **RPI: Research → Plan → Implement** (the `rpi` plugin). Each phase writes a document the next
+phase reads. Run `/clear` between phases so each one starts with a clean context.
+
+| Phase | Command | Output |
+|---|---|---|
+| Research | `/rpi:research <idea>` | `docs/rpi/<slug>/research.md`, `requirements.md`, `notes/` |
+| Plan | `/rpi:plan docs/rpi/<slug>/requirements.md` | `docs/rpi/<slug>/plan.md` |
+| Implement | `/rpi:implement docs/rpi/<slug>/plan.md next` | code + tests, ticked plan, implementation log |
+| Validate | `/rpi:validate docs/rpi/<slug>/plan.md` | `docs/rpi/<slug>/validation-report.md` |
+| Change a doc | `/rpi:iterate <doc path> <feedback>` | surgical edits, version bump |
+
+Rules:
+- Requirements and plans are contracts. Don't implement behaviour that contradicts them without asking; log
+  deviations in the plan's *Implementation log*.
+- Requirement IDs (FR-, NFR-, US-, BR-, INT-) are never renumbered.
+- A human verifies each implementation phase before the next one starts.
+- Each phase runs on a feature branch. Never commit, push or merge unless asked (see Git workflow above).
+
+### Stack
+- Next.js 15 (App Router), React 18, TypeScript (strict), Tailwind CSS 3, shadcn/ui, React Hook Form + Zod.
+  Payload CMS v3 is the planned backend.
+- Package manager: npm
+- Tests: none yet. Vitest (logic) and Playwright (E2E) are planned (see Testing above).
+- Dev: `npm run dev` · Build: `npm run build` · Lint: `npm run lint` · Test: `npm test` (after Vitest is set up)
+
+### Conventions
+- The sections above (Language and content, UI and design guidelines, Git workflow) still apply; RPI documents
+  don't override them.
+- Code, identifiers, comments and commits in English; everything customers see in Serbian Latin.
+- No implicit `any`, even though tsconfig doesn't enforce it. Money is integer RSD.
+- Secrets only in `.env.local`; `.env.example` lists variable names. Never read or print them.
+- The older plans in `plans/` predate RPI. Use them as inputs to `/rpi:research`; new initiatives live in
+  `docs/rpi/<slug>/`.
