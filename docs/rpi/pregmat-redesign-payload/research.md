@@ -3,8 +3,8 @@ title: "Research Report — PREGMAT webshop redesign + Payload CMS"
 slug: pregmat-redesign-payload
 phase: research
 status: draft
-version: 0.4
-date: 2026-12-07
+version: 0.6
+date: 2026-12-09
 author: Solo developer with Claude
 next: requirements.md
 ---
@@ -227,6 +227,26 @@ Summary of [notes/codebase-analyst.md](notes/codebase-analyst.md):
 - **Design deviations from the guidelines:** two carousels, hover lift and zoom, gradients over content, two ad placeholders, no header search or `tel:` link, no `aria-label` on icon buttons, orange text on white and white text on orange.
 - **Data:** 4 categories, 16 products, no SKU, unit, stock, slug or old price. Every product reuses its category image. The listing always filters by one category.
 
+### 7.5 Security review (added 2026-12-09)
+
+Scope: the planned stack (Next.js 16 server app, Payload 3 with Drizzle on PostgreSQL, S3-compatible storage, SMTP email). The review is from the repository documents and the developer's knowledge of the OWASP Top 10; it is **[J]** judgement, not a penetration test, and the framework behaviours named below are to be confirmed against the pinned versions' current docs in Phase 0 and Phase 7.
+
+| Threat | Exposure in this project | Existing control | Gap closed by |
+|---|---|---|---|
+| SQL injection | Low by design: Payload and Drizzle send bound parameters. Real risks are the hand-written order-counter SQL (ADR-003), the "SQL `like`" fallback for search (plan ADR-001) and a `where` object built from URL parameters | Server-side Zod validation (FR-042) | NFR-036 |
+| Cross-site scripting | React escapes by default. Risk points: JSON-LD `<script>` with product text, rich-text pages, email HTML, admin custom cells | Escaping rule (NFR-034) | NFR-037 |
+| Missing headers, clickjacking | None specified anywhere | none | NFR-038 |
+| CSRF and session theft | Admin cookie flags and Payload `csrf` list; Server Action origin check | `SITE_URL` feeds `csrf` and `cors` (plan §2.4) | NFR-039 |
+| Malicious upload, SSRF | Editor uploads; Payload can fetch a file from a URL | Mime list and 10 MB limit (NFR-034) | NFR-040 |
+| Order spam and abuse | Public form, 5 orders a week normally | Honeypot, per-IP limit (FR-044, FR-045) | NFR-041, Q-30 |
+| Weak admin credentials | Non-technical owner | 12 characters, lockout (NFR-010) | NFR-042, RR-06 |
+| Email header injection | Customer email goes into Reply-To (FR-119) | none | NFR-043 |
+| CSV or Excel formula injection | Product export (FR-086), client Excel import | none | NFR-044 |
+| Vulnerable dependencies | Next.js and React had critical advisories in 2025, including a middleware authorisation bypass (CVE-2025-29927); pre-launch Basic auth may live in the proxy or middleware layer | Pinned versions (C-01) | NFR-045; plan ADR-008 (defence in depth: the Basic-auth check does not rely on the proxy alone) |
+| Excess privilege, data exposure | Database account, backups, error messages, order lookup by number | Access rules, NFR-011 | NFR-046, NFR-047 |
+
+**Decided 2026-12-09:** the developer patches monthly and for critical advisories, requires TOTP for the Administrator role (Editor optional, off by default) and signs off scan findings alone. **[U]** Whether the pinned Payload version offers a second factor (TOTP) for admin users without a paid plugin, whether it checks upload content or only the declared type, and how its URL-upload option is configured: confirm in Phase 0 (spikes S9 and S10 of the plan).
+
 ## 8. Risks
 
 | ID | Risk | Likelihood | Impact | Mitigation idea |
@@ -244,6 +264,9 @@ Summary of [notes/codebase-analyst.md](notes/codebase-analyst.md):
 | R-11 | Placeholder content mistaken for real | M | M | Marked placeholders; a script check for `[PLACEHOLDER` before go-live |
 | R-12 | Competitors' range (e.g. Gradim claims 80,000+ items [U]) | M | L | Win on clarity, speed and local relationship, not breadth |
 | R-13 | The client asked for Viber notifications, which cost about €100–115 a month through the paid routes | H | L | Q-26 decided on 2026-12-07: Telegram (free); email stays mandatory; the note had recommended SMS (§7.2) |
+| R-14 | A break-in to the admin (reused or phished owner password) exposes customer contact data and lets an attacker change prices or page text | M | H | Requirements NFR-010, NFR-042, RR-06; separate backups; owner guide section on account safety |
+| R-15 | Injection or script flaws in code written under time pressure (search, filters, email, rich text) | L | H | NFR-036, NFR-037, NFR-043 with automated injection tests; NFR-048 scan before go-live |
+| R-16 | A security advisory in Next.js, React or Payload lands after go-live while the developer is busy elsewhere | M | H | NFR-045: audit in CI, automated update pull requests, a 7-day patch window; uptime monitor (NFR-008) |
 
 ## 9. Assumptions
 
