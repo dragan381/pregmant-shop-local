@@ -1,0 +1,27 @@
+# Local development services only. The credentials below are dev-only defaults, never used elsewhere.
+# Host port 5433 (not 5432) because a Windows-service Postgres already uses 5432 on the developer machine.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: pregmat
+      POSTGRES_PASSWORD: pregmat_dev
+      POSTGRES_DB: pregmat
+    ports:
+      - "5433:5432"
+    volumes:
+      - pregmat_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pregmat -d pregmat"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # web UI
+
+volumes:
+  pregmat_pgdata:
