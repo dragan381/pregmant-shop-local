@@ -1,0 +1,10 @@
+{
+  // NFR-045 / ADR-008.7: fail CI on high or critical advisories in production dependencies.
+  "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
+  "high": true,
+  "skip-dev": true,
+  "report-type": "summary",
+  // Exceptions: GHSA id, each with a reason and a review date at most 30 days ahead, e.g.
+  // "GHSA-xxxx-xxxx-xxxx", // reason: …; review by YYYY-MM-DD
+  "allowlist": []
+}

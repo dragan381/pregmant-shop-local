@@ -14,7 +14,7 @@ export const submitOrder = async (
       success: true,
       message: "Porudžbina je uspešno poslata!",
     };
-  } catch (error) {
+  } catch {
     return {
       success: false,
       message: "Greška pri slanju porudžbine. Pokušajte ponovo.",

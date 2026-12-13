@@ -1,8 +1,9 @@
+/* Temporary: Turbopack requires @import first. Phase 1b replaces this with self-hosted next/font (NFR-013). */
+@import url("https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,700&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@import url("https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,700&display=swap");
 
 @layer base {
   :root {

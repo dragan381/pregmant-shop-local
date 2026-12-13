@@ -1,28 +1,15 @@
-"use client";
-
-import { ReactNode } from "react";
-import { CartProvider } from "@/context/CartContext";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import SiteProviders from "@/components/SiteProviders";
 import "@/styles/globals.css";
 
-const queryClient = new QueryClient();
+// Every page renders per request (ADR-004); a nonce CSP (Phase 7.3) breaks prerendered pages (spike S9).
+export const dynamic = "force-dynamic";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body suppressHydrationWarning>
-        <QueryClientProvider client={queryClient}>
-          <TooltipProvider>
-            <CartProvider>
-              <Toaster />
-              <Sonner />
-              {children}
-            </CartProvider>
-          </TooltipProvider>
-        </QueryClientProvider>
+        <SiteProviders>{children}</SiteProviders>
       </body>
     </html>
   );

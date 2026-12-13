@@ -1,0 +1,24 @@
+# ADR-008.7: weekly update checks; security updates are grouped so they arrive as one pull request.
+# Pull requests are read and merged locally on a branch (docs/runbooks/patching.md, Phase 7b).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+      npm-minor-and-patch:
+        applies-to: version-updates
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

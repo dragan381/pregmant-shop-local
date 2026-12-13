@@ -2,7 +2,7 @@
 title: "Implementation Plan — PREGMAT webshop redesign + Payload CMS"
 slug: pregmat-redesign-payload
 phase: plan
-status: approved         # draft | reviewed | approved | in-progress | done
+status: in-progress      # draft | reviewed | approved | in-progress | done
 version: 0.8
 date: 2026-12-09
 inputs: [requirements.md, research.md]
@@ -353,20 +353,20 @@ The branch is throwaway. Keep only: `docs/rpi/pregmat-redesign-payload/notes/spi
 
 #### Changes
 **1A — Platform and tooling**
-- [ ] Modified `package.json`: pinned versions from `spike-results.md`; `"engines": {"node": ">=24.22.3"}`; scripts `lint` (`eslint .`), `typecheck` (`tsc --noEmit`), `test`, `test:coverage`, `build`, `start`, `db:up`, `db:down`. New `.nvmrc` (24).
-- [ ] Remove `@tanstack/react-query` and its provider, `vaul`, `next-themes`, `react-day-picker`, charts and calendar components, and every shadcn component with no import in the code (about 40 of 48). Keep the ones the redesign uses: button, input, label, checkbox, select, sheet, dialog, alert-dialog, badge, separator, skeleton, sonner, textarea, form, popover, navigation-menu, accordion. A final prune happens in Phase 6.
-- [ ] New `eslint.config.mjs` (flat config, `eslint-config-next`); `npm run lint` is non-interactive. Remove `eslint.ignoreDuringBuilds`.
-- [ ] Modified `tsconfig.json`: `strict: true`, `noImplicitAny: true`, `strictNullChecks: true`, `noUnusedLocals: true`; fix the errors.
-- [ ] **Drop the static export (decision 2026-12-08):** modified `next.config.ts`: remove `output: 'export'`, `basePath`, `assetPrefix` and `images.unoptimized`; standard server build (`output: 'standalone'` comes with the Dockerfile in 7b). Remove `build:static` and any base-path image helper; raw `<img>` and CSS `url()` paths work at the site root. Delete the GitHub Pages deploy: remove the Pages jobs from the workflow; **[HUMAN]** disable GitHub Pages in the repository settings.
-- [ ] Delete `public/robots.txt` (the permissive file must not ship; `robots.ts` with the pre-launch rule arrives in Phase 7b and the real one in Phase 9).
-- [ ] Modified `.github/workflows/nextjs.yml`: `on: push (all branches) + pull_request`; Node 24 (was Node 20 at line 54); one `checks` job: install, `lint`, `typecheck`, `test`, `build`, a `gitleaks` step plus a grep of `.next` for secret patterns (NFR-012); `npm ci` and `audit-ci` (ADR-008.7, NFR-045); ESLint `react/no-danger` as error with a `files: ['components/seo/JsonLd.tsx']` override set to off (delete `components/ui/chart.tsx` first; NFR-037); a grep step `! grep -rnE "sql\.raw\(|\.(query|execute|unsafe)\(\s*[`'\"][^)]*(\$\{|\+)" cms lib services scripts` with an allow-list file for reviewed lines (Drizzle `sql` tagged templates are parameterised and are not flagged; NFR-036); new `.github/dependabot.yml` (weekly, npm and GitHub Actions); no Pages jobs, no `pages: write`.
-- [ ] No public deployment exists until Phase 7b: the pre-launch protection of FR-105 (Basic auth, `noindex`, robots disallow) is built there, because nothing is reachable by strangers before then. Until 7b, the developer runs the app locally (`npm run dev`, or `npm run build && npm run start`).
-- [ ] New `lib/env.ts` exporting a lazy `getServerEnv()` (M8): one Zod schema of the matrix of §2.4, with the Payload-only variables optional until Phase 7. It is called from `instrumentation.ts` `register()` only when `NEXT_RUNTIME === 'nodejs'` and `NEXT_PHASE !== 'phase-production-build'`, so `next build` with an empty environment still passes; the standalone server without `DATABASE_URI` exits 1; errors list variable names, never values.
-- [ ] Install `@playwright/test` with the Chromium, Firefox and WebKit projects and `npx playwright install --with-deps` in CI here (moved from Phase 2) so the E2E job can run from Phase 2 on.
-- [ ] New `.env.example` with the variable names of §2.4 (no values); check `.gitignore` covers `.env*` except the example.
-- [ ] Copy `docker-compose.dev.yml` from the spike branch.
-- [ ] New `vitest.config.ts` (alias `@/*`, coverage include `lib/**`).
-- [ ] Modified `CLAUDE.md` "Stack", "Commands" and "RPI workflow → Stack" lines to the new versions (only after the user agrees to the diff).
+- [x] Modified `package.json`: pinned versions from `spike-results.md`; `"engines": {"node": ">=24.22.3"}`; scripts `lint` (`eslint .`), `typecheck` (`tsc --noEmit`), `test`, `test:coverage`, `build`, `start`, `db:up`, `db:down`. New `.nvmrc` (24).
+- [x] Remove `@tanstack/react-query` and its provider, `vaul`, `next-themes`, `react-day-picker`, charts and calendar components, and every shadcn component with no import in the code (about 40 of 48). Keep the ones the redesign uses: button, input, label, checkbox, select, sheet, dialog, alert-dialog, badge, separator, skeleton, sonner, textarea, form, popover, navigation-menu, accordion. A final prune happens in Phase 6.
+- [x] New `eslint.config.mjs` (flat config, `eslint-config-next`); `npm run lint` is non-interactive. Remove `eslint.ignoreDuringBuilds`.
+- [x] Modified `tsconfig.json`: `strict: true`, `noImplicitAny: true`, `strictNullChecks: true`, `noUnusedLocals: true`; fix the errors.
+- [x] **Drop the static export (decision 2026-12-08):** modified `next.config.ts`: remove `output: 'export'`, `basePath`, `assetPrefix` and `images.unoptimized`; standard server build (`output: 'standalone'` comes with the Dockerfile in 7b). Remove `build:static` and any base-path image helper; raw `<img>` and CSS `url()` paths work at the site root. Delete the GitHub Pages deploy: remove the Pages jobs from the workflow; **[HUMAN]** disable GitHub Pages in the repository settings.
+- [x] Delete `public/robots.txt` (the permissive file must not ship; `robots.ts` with the pre-launch rule arrives in Phase 7b and the real one in Phase 9).
+- [x] Modified `.github/workflows/nextjs.yml`: `on: push (all branches) + pull_request`; Node 24 (was Node 20 at line 54); one `checks` job: install, `lint`, `typecheck`, `test`, `build`, a `gitleaks` step plus a grep of `.next` for secret patterns (NFR-012); `npm ci` and `audit-ci` (ADR-008.7, NFR-045); ESLint `react/no-danger` as error with a `files: ['components/seo/JsonLd.tsx']` override set to off (delete `components/ui/chart.tsx` first; NFR-037); a grep step `! grep -rnE "sql\.raw\(|\.(query|execute|unsafe)\(\s*[`'\"][^)]*(\$\{|\+)" cms lib services scripts` with an allow-list file for reviewed lines (Drizzle `sql` tagged templates are parameterised and are not flagged; NFR-036); new `.github/dependabot.yml` (weekly, npm and GitHub Actions); no Pages jobs, no `pages: write`.
+- [x] No public deployment exists until Phase 7b: the pre-launch protection of FR-105 (Basic auth, `noindex`, robots disallow) is built there, because nothing is reachable by strangers before then. Until 7b, the developer runs the app locally (`npm run dev`, or `npm run build && npm run start`).
+- [x] New `lib/env.ts` exporting a lazy `getServerEnv()` (M8): one Zod schema of the matrix of §2.4, with the Payload-only variables optional until Phase 7. It is called from `instrumentation.ts` `register()` only when `NEXT_RUNTIME === 'nodejs'` and `NEXT_PHASE !== 'phase-production-build'`, so `next build` with an empty environment still passes; the standalone server without `DATABASE_URI` exits 1; errors list variable names, never values.
+- [x] Install `@playwright/test` with the Chromium, Firefox and WebKit projects and `npx playwright install --with-deps` in CI here (moved from Phase 2) so the E2E job can run from Phase 2 on.
+- [x] New `.env.example` with the variable names of §2.4 (no values); check `.gitignore` covers `.env*` except the example.
+- [x] Copy `docker-compose.dev.yml` from the spike branch.
+- [x] New `vitest.config.ts` (alias `@/*`, coverage include `lib/**`).
+- [x] Modified `CLAUDE.md` "Stack", "Commands" and "RPI workflow → Stack" lines to the new versions (only after the user agrees to the diff).
 
 **1B — App shape, engine, data, cart**
 - [ ] Move the current page into `app/(site)/`; new `app/(site)/layout.tsx` with `<html lang="sr-Latn">`, `next/font` (Roboto, self-hosted; remove the Google Fonts `@import`, NFR-013), `globals.css` import and `SiteProviders` (ADR-002). No `app/layout.tsx`.
@@ -390,7 +390,7 @@ The branch is throwaway. Keep only: `docs/rpi/pregmat-redesign-payload/notes/spi
 
 #### Success criteria
 **Automated**
-- [ ] `npm run lint && npm run typecheck && npm test && npm run build` all pass.
+- [x] `npm run lint && npm run typecheck && npm test && npm run build` all pass.
 - [ ] `npm run test:coverage` reports ≥ 80 % lines on `lib/**` (NFR-022, Should).
 - [ ] `grep -r "data/products" components app` finds nothing (only `services/` and `data/` import data).
 - [ ] CI run on the branch is green on Node 24 (NFR-024).
@@ -887,7 +887,7 @@ Hosting, Dockerfile, preview environment and host spikes are in **Phase 7b**. Bo
 
 ## 7. Traceability
 
-Every **Must** requirement has a phase. Test names refer to the phase sections above. Status column: ☐ not started.
+Every **Must** requirement has a phase. Test names refer to the phase sections above. Status column: ☐ not started, ◐ partly done, ☑ done.
 
 | Requirement | Phase | Tests | Status |
 |---|---|---|---|
@@ -933,7 +933,7 @@ Every **Must** requirement has a phase. Test names refer to the phase sections a
 | NFR-009 | 11 | restore drill log | ☐ |
 | NFR-010 | 7 (config), 11 (host check) | lockout and password tests; checklist | ☐ |
 | NFR-011 | 7 (rules), 9 (probe), 10 (orders) | `public-endpoints.test.ts`; `orders.test.ts` | ☐ |
-| NFR-012 | 1 (`.env.example`), 11 (scan) | secret scan | ☐ |
+| NFR-012 | 1 (`.env.example`), 11 (scan) | secret scan | ◐ 1a: `.env.example`, gitleaks + `check:build-secrets` in CI |
 | NFR-013 | 1 (fonts), 6 (test), 9 and 11 (re-run) | `privacy.spec.ts` | ☐ |
 | NFR-015 | 6, 9 | `a11y.spec.ts` | ☐ |
 | NFR-016 | 2, 3 | bounding-box tests | ☐ |
@@ -941,15 +941,15 @@ Every **Must** requirement has a phase. Test names refer to the phase sections a
 | NFR-019 | 6 | three-browser Playwright projects | ☐ |
 | NFR-020 | 2 (scan), 6 | `check:strings` | ☐ |
 | NFR-021 | 7 | localized-fields table test | ☐ |
-| NFR-024 | 1 | CI run history | ☐ |
+| NFR-024 | 1 | CI run history | ◐ 1a: workflow written, first green run pending |
 | NFR-027 | 11 | written budget approval | ☐ |
 | NFR-028 | 11 | timed owner session | ☐ |
 | NFR-029 | 11 | 20 test orders | ☐ |
 | NFR-030 | 11c | `check:live` (0 findings), `seed:verify`, database query | ☐ |
 | NFR-033 | 1 (util), 10 (use) | `belgrade.test.ts`; order-number tests | ☐ |
 | NFR-034 | 5 (client), 7 (uploads), 10 (server, escape) | `schema.test.ts`; email escape test | ☐ |
-| NFR-036 | 1a (CI grep), 3 (`parseListParams`), 10 (orders) | `listParams.test.ts`; `injection.test.ts` | ☐ |
-| NFR-037 | 1a (lint), 4 (JSON-LD), 9 (rich-text serializer), 10 (email) | JSON-LD, serializer and `notify-security` tests | ☐ |
+| NFR-036 | 1a (CI grep), 3 (`parseListParams`), 10 (orders) | `listParams.test.ts`; `injection.test.ts` | ◐ 1a: `check:sql` + `check-raw-sql.test.ts` |
+| NFR-037 | 1a (lint), 4 (JSON-LD), 9 (rich-text serializer), 10 (email) | JSON-LD, serializer and `notify-security` tests | ◐ 1a: `react/no-danger` error |
 | NFR-038 | 0 (S9), 7.3 (headers), 11c (HSTS), 11b (scan) | `e2e/headers.spec.ts`; Observatory run | ☐ |
 | NFR-039 | 0 (S9), 7.3, 10a, 12 | `csrf.test.ts`; foreign-Origin order test; job-secret test | ☐ |
 | NFR-040 | 0 (S10), 7.3 | `uploads.test.ts` | ☐ |
@@ -957,7 +957,7 @@ Every **Must** requirement has a phase. Test names refer to the phase sections a
 | NFR-042 | 7.3, 7b (Basic compare) | login limit and credential-compare tests | ☐ |
 | NFR-043 | 10 | `notify-security.test.ts` | ☐ |
 | NFR-044 | 12 (with FR-086) and 8 (seed reader) | export and seed unit tests | ☐ |
-| NFR-045 | 1a (CI, Dependabot), 7b (patching runbook), 11 | CI run; `audit-ci` output | ☐ |
+| NFR-045 | 1a (CI, Dependabot), 7b (patching runbook), 11 | CI run; `audit-ci` output | ◐ 1a: `audit-ci` passes locally, `dependabot.yml` |
 | NFR-046 | 7.3, 7b, 11 | host checklist; forced-error and login tests | ☐ |
 | NFR-047 | 10 | `public-endpoints.test.ts` | ☐ |
 | NFR-048 | 11 | `security-check-<date>.md` | ☐ |
@@ -1019,6 +1019,18 @@ Every **Must** requirement has a phase. Test names refer to the phase sections a
 
 ## 10. Implementation log
 <filled in by /rpi:implement: date, phase, summary, deviations from plan and why>
+
+**Phase 1a implementation (2026-12-11, branch `feat/foundation-tooling`, not committed).** Next 16.5.1, React 19.3.1, Node 24.22.3; lint (0 errors, 4 warnings in code that 1b–4 replace), typecheck with `noImplicitAny`/`strictNullChecks`/`noUnusedLocals`, 25 Vitest tests (94 % lines on `lib/**`), `check:sql`, `audit-ci`, build (all routes `ƒ`), `check:build-secrets` all pass locally. Verified by hand: `next start` serves `/` and `/images/*` at the root, `/robots.txt` is 404; `APP_ENV=production` without the core variables exits 1 and logs names only; `next build` ignores the environment. rpi:code-reviewer: 0 BLOCKER, 3 MAJOR, 8 MINOR, all applied except where noted. Deviations and decisions:
+- **Zod 3 → 4.6.7 and `@hookform/resolvers` 3 → 5.9.2.** Zod 3 has an unpatched high advisory (GHSA-mrhx-c7xc-m3w5, memory exhaustion on large arrays; fixed only in zod ≥ 4.6.6), which fails `audit-ci`. No schema existed yet. **Later phases write Zod 4 syntax:** `z.url()`, `z.email()`, `{ error: … }` instead of `message`, `code: "custom"` in `superRefine`; absent optional keys are omitted from the parsed object. `npm audit fix` also lifted transitive `glob`, `minimatch`, `brace-expansion` (lockfile only).
+- **`force-dynamic` in `app/layout.tsx`** (spike S9) until 1b moves it to `app/(site)/layout.tsx`. The root layout is now a Server Component with a temporary client `components/SiteProviders.tsx` (CartProvider + both toasters); TanStack Query and the unused `TooltipProvider` are gone.
+- **`lib/env.ts` rules (interpretation of the 1A task and §2.4):** Payload variables stay optional until Phase 7; `APP_ENV=preview|production` requires `SITE_URL`, `DATABASE_URI`, `IP_HASH_SECRET`, `TRUSTED_IP_HEADER`; a production server (`NODE_ENV=production`) without `APP_ENV` refuses to start (fail closed; reviewer MAJOR); `TEST_ORDERS_TOKEN` is rejected on production; URLs must be http(s). **Deferred to Phase 7:** `PAYLOAD_SECRET` minimum 32 characters (NFR-012), because a shorter dev value from the spike would stop `npm run dev` now. `npm run start` locally needs `APP_ENV=local` in `.env.local` (present).
+- **`check:sql` is stronger than the plan's grep** (reviewer MAJOR): the plan's `[^)]*` regex missed `count(*)` and multi-line templates, so `scripts/check-raw-sql.ts` scans whole files, also scans `app/` and root `*.ts` (Server Actions, `proxy.ts`), skips `*.test.ts`, and has `scripts/check-raw-sql.test.ts`. Scripts run on Node 24's native type stripping (`node scripts/x.ts`, `import.meta.main`).
+- **CI:** gitleaks-action v3 (no licence for a personal account) runs first; checkout v7, setup-node v7 (`.nvmrc` = `24.22.3`), cache v6; Playwright browsers are cached by version, with `install-deps` on a cache hit; Dependabot branches run only through `pull_request`. Fake CI values and test fixtures carry `gitleaks:allow`. `check:build-secrets` scans `.next/static` for credential patterns and all of `.next` for the literal values of set secret variables.
+- **Removed:** 28 unused shadcn components (kept: the plan's list plus `carousel`, `toast`, `toaster`, still used until 1b–3), `hooks/use-mobile.ts`, `recharts`, `cmdk`, `input-otp`, `react-resizable-panels`, `date-fns`, `vaul`, `next-themes`, `react-day-picker` and 16 Radix packages. `tsconfig` no longer excludes `.next`, so `typecheck` also runs Next's route type checks.
+- **Lint fixes in old code:** `ProductsSection` resets the page and follows the picked category by adjusting state during render instead of in effects (same behaviour); `carousel.tsx` keeps one effect with a reasoned `eslint-disable`; `tailwind.config.ts` uses `import`; the Google Fonts `@import` moved to the top of `globals.css` (Turbopack), replaced by `next/font` in 1b.
+- **`AGENTS.md` kept** (written by `next dev`; points AI tools at `node_modules/next/dist/docs/`); `agentRules` stays default.
+- **`CLAUDE.md` updated (approved by the developer 2026-12-13):** besides Stack, Commands and RPI → Stack, also the stale "Deploy today" and UI rows, Config notes, Provider stack, Testing, Git workflow (CI only, no deployment until 7b) and the Phase 0 sentence about React 18 (plan-review m20).
+- **Open for the developer:** [HUMAN] disable GitHub Pages and enable Dependabot alerts and security updates in the repository settings; first CI run on the branch (NFR-024 criterion); optionally run the workflow once with `workflow_dispatch` for a full-history gitleaks scan. Next warns about a stray `package-lock.json` in the user home folder (outside the repo); deleting it silences the warning.
 
 **Phase 0 implementation (2026-12-09, branch `spike/platform`, not committed).** Result: **GO** for Payload 3.94.2 on Next 16.5.1, React 19.3.1, Node 24.22.3 (details in `notes/spike-results.md`). All ten spikes ran; the two manual criteria (template check in Excel, template and request list sent) are the developer's. Deviations and findings, all to be applied in the phase named:
 - **Environment:** Docker Desktop instead of Rancher Desktop (allowed by §1.2 decision 2); Postgres on host port **5433** because a Windows Postgres service uses 5432, so `DATABASE_URI` defaults to `postgres://pregmat:pregmat_dev@localhost:5433/pregmat` (Phase 1a `.env.example`, §2.4 matrix); Node 24.13.0 was too old for Payload (`engines ^24.22.3`), 24.22.3 is now active.

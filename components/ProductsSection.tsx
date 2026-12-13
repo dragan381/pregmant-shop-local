@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { products, categories } from "@/data/products";
 import ProductCard from "./ProductCard";
 import { Input } from "@/components/ui/input";
@@ -36,18 +36,24 @@ const ProductsSection = ({ selectedCategory }: ProductsSectionProps) => {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("name-asc");
-  const [currentPage, setCurrentPage] = useState(1);
 
-  useEffect(() => {
+  // Follow a category picked in CategoriesSection (state adjusted during render, not in an effect).
+  const [lastSelectedCategory, setLastSelectedCategory] = useState(selectedCategory);
+  if (selectedCategory !== lastSelectedCategory) {
+    setLastSelectedCategory(selectedCategory);
     if (selectedCategory) {
       setActiveCategory(selectedCategory);
     }
-  }, [selectedCategory]);
+  }
 
-  // Reset to page 1 when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeCategory, searchQuery, minPrice, maxPrice, sortBy]);
+  // The page belongs to one filter combination, so any filter change shows page 1 again.
+  const filterKey = JSON.stringify([activeCategory, searchQuery, minPrice, maxPrice, sortBy]);
+  const [pageState, setPageState] = useState({ filterKey, page: 1 });
+  if (pageState.filterKey !== filterKey) {
+    setPageState({ filterKey, page: 1 });
+  }
+  const currentPage = pageState.filterKey === filterKey ? pageState.page : 1;
+  const setCurrentPage = (page: number) => setPageState({ filterKey, page });
 
   const filteredAndSortedProducts = useMemo(() => {
     let result = products.filter((p) => p.categoryId === activeCategory);

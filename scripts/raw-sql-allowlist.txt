@@ -1,0 +1,2 @@
+# Reviewed exceptions for scripts/check-raw-sql.ts (NFR-036).
+# Format: <path>: <trimmed line>   — add a comment above each entry with the reason and the reviewer.

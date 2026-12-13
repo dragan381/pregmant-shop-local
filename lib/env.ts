@@ -1,0 +1,132 @@
+import { z } from "zod";
+
+/**
+ * Server environment (plan §2.4 variable matrix). Validated once per process, lazily, so that
+ * `next build` with an empty environment still passes (the check runs from `instrumentation.ts`
+ * at server start only). Error messages name variables, never their values.
+ *
+ * Payload-era variables (DATABASE_URI, PAYLOAD_SECRET, S3_*, SMTP_*) stay optional for local and CI
+ * use until Phase 7; deployed environments (APP_ENV preview or production) must set the core ones.
+ * A production server (NODE_ENV=production, i.e. `next start`) without APP_ENV refuses to start, so a
+ * forgotten APP_ENV can never skip these checks (fail closed, as FR-105).
+ */
+
+export const APP_ENVS = ["local", "ci", "preview", "production"] as const;
+export type AppEnv = (typeof APP_ENVS)[number];
+
+const DEPLOYED_ENVS: readonly AppEnv[] = ["preview", "production"];
+
+// An empty value in a .env file means "not set".
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+
+const text = optional(z.string().trim().min(1));
+const httpUrl = optional(z.url({ protocol: /^https?$/ }));
+
+const serverEnvSchema = z
+  .object({
+    NODE_ENV: text,
+    APP_ENV: optional(z.enum(APP_ENVS)),
+    SITE_URL: httpUrl,
+
+    DATABASE_URI: text,
+    DATABASE_URI_MIGRATE: text,
+    PAYLOAD_SECRET: text,
+
+    S3_BUCKET: text,
+    S3_ENDPOINT: httpUrl,
+    S3_REGION: text,
+    S3_ACCESS_KEY_ID: text,
+    S3_SECRET_ACCESS_KEY: text,
+
+    SMTP_HOST: text,
+    SMTP_PORT: optional(z.coerce.number().int().min(1).max(65535)),
+    SMTP_USER: text,
+    SMTP_PASS: text,
+    EMAIL_FROM: text,
+
+    IP_HASH_SECRET: text,
+    TRUSTED_IP_HEADER: optional(z.string().trim().toLowerCase().min(1)),
+
+    CRON_SECRET: text,
+    TELEGRAM_BOT_TOKEN: text,
+    TELEGRAM_WEBHOOK_SECRET: text,
+
+    PRELAUNCH_PROTECTION: text,
+    PRELAUNCH_USER: text,
+    PRELAUNCH_PASSWORD: optional(z.string().min(16)),
+
+    TEST_ORDERS_TOKEN: text,
+    HSTS_ENABLED: optional(z.literal("1")),
+    CSP_MODE: optional(z.enum(["enforce", "report-only"])),
+  })
+  .superRefine((env, ctx) => {
+    const requireVariable = (name: keyof typeof env) => {
+      if (env[name] === undefined) {
+        ctx.addIssue({ code: "custom", path: [name], message: "required" });
+      }
+    };
+
+    if (env.NODE_ENV === "production") {
+      requireVariable("APP_ENV");
+    }
+
+    if (env.APP_ENV && DEPLOYED_ENVS.includes(env.APP_ENV)) {
+      requireVariable("SITE_URL");
+      requireVariable("DATABASE_URI");
+      requireVariable("IP_HASH_SECRET");
+      requireVariable("TRUSTED_IP_HEADER");
+    }
+
+    // The rate-limit bypass for load scripts exists on preview only (plan §2.4).
+    if (env.APP_ENV === "production" && env.TEST_ORDERS_TOKEN !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["TEST_ORDERS_TOKEN"],
+        message: "must not be set in production",
+      });
+    }
+  });
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+export class EnvValidationError extends Error {
+  readonly variables: string[];
+
+  constructor(variables: string[]) {
+    super(`Invalid or missing environment variables: ${variables.join(", ")}`);
+    this.name = "EnvValidationError";
+    this.variables = variables;
+  }
+}
+
+/** Pure parser, used by tests and by `getServerEnv`. Throws `EnvValidationError`. */
+export function parseServerEnv(source: Record<string, string | undefined>): ServerEnv {
+  const result = serverEnvSchema.safeParse(source);
+  if (!result.success) {
+    const variables = [...new Set(result.error.issues.map((issue) => String(issue.path[0])))];
+    throw new EnvValidationError(variables.sort());
+  }
+  return result.data;
+}
+
+let cachedEnv: ServerEnv | undefined;
+
+export function getServerEnv(): ServerEnv {
+  cachedEnv ??= parseServerEnv(process.env);
+  return cachedEnv;
+}
+
+/** Called from `instrumentation.ts` on the Node.js runtime: a bad environment stops the server. */
+export function assertServerEnvOrExit(): void {
+  try {
+    getServerEnv();
+  } catch (error) {
+    if (error instanceof EnvValidationError) {
+      console.error(JSON.stringify({ level: "fatal", event: "env_invalid", variables: error.variables }));
+      process.exit(1);
+      return;
+    }
+    throw error;
+  }
+}

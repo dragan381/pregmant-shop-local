@@ -1,19 +1,9 @@
 import type { NextConfig } from "next";
 
-const isProduction = process.env.NODE_ENV === "production";
-const repoName = "pregmant-shop-local";
-
+// Standard Node.js server build (ADR-006). `output: "standalone"` arrives with the Dockerfile in Phase 7b.
+// Security headers are set per request in `proxy.ts` (Phase 7.3, ADR-008.3), not here.
 const nextConfig: NextConfig = {
-  output: "export",
   reactStrictMode: true,
-  basePath: isProduction ? `/${repoName}` : "",
-  assetPrefix: isProduction ? `/${repoName}/` : undefined,
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  images: {
-    unoptimized: true,
-  },
 };
 
 export default nextConfig;

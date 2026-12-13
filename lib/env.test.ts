@@ -1,0 +1,141 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { EnvValidationError, parseServerEnv } from "./env";
+
+const deployedBase = {
+  SITE_URL: "https://preview.example.test",
+  DATABASE_URI: "postgres://db.example.test:5432/app",
+  IP_HASH_SECRET: "fake-value",
+  TRUSTED_IP_HEADER: "X-Real-IP",
+};
+
+function variablesOf(source: Record<string, string | undefined>): string[] {
+  try {
+    parseServerEnv(source);
+  } catch (error) {
+    if (error instanceof EnvValidationError) return error.variables;
+    throw error;
+  }
+  return [];
+}
+
+describe("parseServerEnv", () => {
+  it("accepts an empty environment (local build and CI need no secrets before Phase 7)", () => {
+    const env = parseServerEnv({});
+    expect(env.APP_ENV).toBeUndefined();
+    expect(env.DATABASE_URI).toBeUndefined();
+  });
+
+  it("treats empty strings as unset", () => {
+    const env = parseServerEnv({ APP_ENV: "", SITE_URL: "", SMTP_PORT: "" });
+    expect(env.APP_ENV).toBeUndefined();
+    expect(env.SITE_URL).toBeUndefined();
+    expect(env.SMTP_PORT).toBeUndefined();
+  });
+
+  it("parses typed values", () => {
+    const env = parseServerEnv({ APP_ENV: "local", SMTP_PORT: "1025", TRUSTED_IP_HEADER: " X-Forwarded-For " });
+    expect(env.APP_ENV).toBe("local");
+    expect(env.SMTP_PORT).toBe(1025);
+    expect(env.TRUSTED_IP_HEADER).toBe("x-forwarded-for");
+  });
+
+  it.each(["preview", "production"])("requires the core variables when APP_ENV=%s", (appEnv) => {
+    expect(variablesOf({ APP_ENV: appEnv })).toEqual([
+      "DATABASE_URI",
+      "IP_HASH_SECRET",
+      "SITE_URL",
+      "TRUSTED_IP_HEADER",
+    ]);
+    expect(parseServerEnv({ APP_ENV: appEnv, ...deployedBase }).APP_ENV).toBe(appEnv);
+  });
+
+  it("refuses a production server without APP_ENV (fail closed) but not a dev server", () => {
+    expect(variablesOf({ NODE_ENV: "production" })).toEqual(["APP_ENV"]);
+    expect(parseServerEnv({ NODE_ENV: "production", APP_ENV: "local" }).APP_ENV).toBe("local");
+    expect(parseServerEnv({ NODE_ENV: "development" }).APP_ENV).toBeUndefined();
+  });
+
+  it("accepts only http and https URLs", () => {
+    expect(variablesOf({ SITE_URL: "javascript:alert(1)", S3_ENDPOINT: "ftp://files.example.test" })).toEqual([
+      "S3_ENDPOINT",
+      "SITE_URL",
+    ]);
+    expect(parseServerEnv({ SITE_URL: "http://localhost:3000" }).SITE_URL).toBe("http://localhost:3000");
+  });
+
+  it("rejects unknown APP_ENV values, bad URLs, ports and short pre-launch passwords", () => {
+    expect(
+      variablesOf({ APP_ENV: "staging", SITE_URL: "not a url", SMTP_PORT: "99999", PRELAUNCH_PASSWORD: "short" }),
+    ).toEqual(["APP_ENV", "PRELAUNCH_PASSWORD", "SITE_URL", "SMTP_PORT"]);
+  });
+
+  it("forbids the test-orders bypass token on production but allows it on preview", () => {
+    expect(variablesOf({ APP_ENV: "production", ...deployedBase, TEST_ORDERS_TOKEN: "x" })).toEqual([
+      "TEST_ORDERS_TOKEN",
+    ]);
+    expect(parseServerEnv({ APP_ENV: "preview", ...deployedBase, TEST_ORDERS_TOKEN: "x" }).TEST_ORDERS_TOKEN).toBe("x");
+  });
+
+  it("names variables in the error but never their values", () => {
+    const secret = "postgres://user:super-secret@db/app"; // gitleaks:allow (fake fixture)
+    try {
+      parseServerEnv({ APP_ENV: "production", DATABASE_URI: secret, PRELAUNCH_PASSWORD: "tooShortSecret" });
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(EnvValidationError);
+      const message = (error as Error).message;
+      expect(message).toContain("PRELAUNCH_PASSWORD");
+      expect(message).not.toContain("super-secret");
+      expect(message).not.toContain("tooShortSecret");
+    }
+  });
+});
+
+describe("getServerEnv and assertServerEnvOrExit", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    vi.resetModules();
+  });
+
+  async function freshEnvModule() {
+    vi.resetModules();
+    return import("./env");
+  }
+
+  it("reads process.env once and caches the result", async () => {
+    vi.stubEnv("APP_ENV", "local");
+    const { getServerEnv } = await freshEnvModule();
+    expect(getServerEnv().APP_ENV).toBe("local");
+    vi.stubEnv("APP_ENV", "ci");
+    expect(getServerEnv().APP_ENV).toBe("local");
+  });
+
+  it("exits with code 1 and logs only variable names when the environment is invalid", async () => {
+    vi.stubEnv("APP_ENV", "production");
+    vi.stubEnv("DATABASE_URI", "postgres://user:very-secret@db/app"); // gitleaks:allow (fake fixture)
+    vi.stubEnv("SITE_URL", "");
+    vi.stubEnv("IP_HASH_SECRET", "");
+    vi.stubEnv("TRUSTED_IP_HEADER", "");
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { assertServerEnvOrExit } = await freshEnvModule();
+
+    assertServerEnvOrExit();
+
+    expect(exit).toHaveBeenCalledWith(1);
+    const output = log.mock.calls.flat().join(" ");
+    expect(output).toContain("IP_HASH_SECRET");
+    expect(output).not.toContain("very-secret");
+  });
+
+  it("does nothing when the environment is valid", async () => {
+    vi.stubEnv("APP_ENV", "local");
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+    const { assertServerEnvOrExit } = await freshEnvModule();
+
+    assertServerEnvOrExit();
+
+    expect(exit).not.toHaveBeenCalled();
+  });
+});

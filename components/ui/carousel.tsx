@@ -109,6 +109,8 @@ const Carousel = React.forwardRef<
         return;
       }
 
+      // Syncs React state from the external embla instance once it exists.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       onSelect(api);
       api.on("reInit", onSelect);
       api.on("select", onSelect);

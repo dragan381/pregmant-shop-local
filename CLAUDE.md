@@ -15,10 +15,10 @@ Guidance for Claude Code when working in this repository.
 
 | Area | State |
 |---|---|
-| UI | **Works, but needs a redesign.** It's a Next.js 15 single-page shop generated with Lovable (Vite) and migrated to Next.js, and [SITE_DESCRIPTION.md](SITE_DESCRIPTION.md) describes it. Its simplicity is good, but it's *too* simple for contractors: it has no product or category pages, too little product information, and empty ad placeholders. Redesign it following **UI and design guidelines** below and the plan [plans/ui-redesign-plan.md](plans/ui-redesign-plan.md) (phases R0–R9, **draft, waiting for approval**). |
+| UI | **Works, but needs a redesign.** It's a Next.js 16 single-page shop generated with Lovable (Vite) and migrated to Next.js, and [SITE_DESCRIPTION.md](SITE_DESCRIPTION.md) describes it. Its simplicity is good, but it's *too* simple for contractors: it has no product or category pages, too little product information, and empty ad placeholders. Redesign it following **UI and design guidelines** below and the plan [plans/ui-redesign-plan.md](plans/ui-redesign-plan.md) (phases R0–R9, **draft, waiting for approval**). |
 | Data | Static, in [data/products.ts](data/products.ts): 16 products and 4 categories. **All product and contact data is placeholder.** The client will supply real data and photos. Placeholder data must be large enough to test the UI properly (see **Test and placeholder data** below). |
 | Orders | Mocked in [services/orderService.ts](services/orderService.ts). Nothing is sent. |
-| Deploy today | Static export to GitHub Pages from `main` (see Git workflow below). |
+| Deploy today | **None.** The static export and GitHub Pages were removed in Phase 1a; `main` runs CI only. The first (closed) deployment is the preview environment of Phase 7b. |
 | **Chosen direction** | **Embed Payload CMS v3 in this Next.js app** to get a database, an admin panel at `/admin`, image uploads and order emails. Plan: [plans/payload-cms-migration-plan.md](plans/payload-cms-migration-plan.md). **Not started.** Phase 0 (compatibility spike) comes first. |
 | WordPress attempt | Archived. [wordpress-migration/](wordpress-migration/) on branch `migration-to-wordpress` is kept for reference only. Don't continue it or delete it. |
 | Hosting for Payload | **Undecided.** Payload needs a Node server and Postgres, so GitHub Pages can't host it. Options are in the plan (free tiers such as Vercel + Neon + R2/Blob, or a VPS). Don't lock the code to one provider. The client's company owns and pays for all hosting accounts and registers the `.rs` domain itself. |
@@ -33,45 +33,50 @@ Online payment and delivery-cost calculation are **out of scope** for now.
 ## Commands
 
 ```bash
-npm install       # Install dependencies
-npm run dev       # Dev server at http://localhost:3000
-npm run build     # Production build (static export to ./out while output: "export" is set)
-npm run lint      # ESLint (next lint)
+npm install            # Install dependencies (Node 24.22.3+, see .nvmrc)
+npm run dev            # Dev server at http://localhost:3000
+npm run build          # Production server build (.next)
+npm run start          # Serve the production build at http://localhost:3000 (needs APP_ENV in .env.local)
+npm run lint           # ESLint 9 flat config (eslint .)
+npm run typecheck      # tsc --noEmit
+npm test               # Vitest unit tests; npm run test:coverage for coverage on lib/**
+npm run check:sql      # Fails on string-built SQL (NFR-036)
+npm run db:up          # Postgres (host port 5433) + Mailpit (SMTP 1025, UI http://localhost:8025); db:down stops them
 ```
 
-- `npm run start` (`next start`) **doesn't work** while `output: "export"` is set in `next.config.ts`. To preview the production build, serve `./out` with a static server (e.g. `npx serve out`). Production paths use the `/pregmant-shop-local` basePath.
-- There's **no test framework yet**. See Testing below.
+- `lib/env.ts` validates the environment when the server starts (not during `next build`); `.env.example` lists every variable.
+- Playwright E2E (`npm run test:e2e`) arrives in Phase 2. See Testing below.
 - Package manager: **npm** (`package-lock.json`). Don't add yarn or pnpm lockfiles.
 
 ## Architecture (current Next.js app)
 
-**Stack:** Next.js 15 (App Router), React 18, TypeScript, Tailwind CSS 3, shadcn/ui (Radix UI), TanStack Query v5, React Hook Form + Zod, lucide-react icons, sonner and shadcn toasts, embla-carousel.
+**Stack:** Next.js 16 (App Router, Turbopack), React 19, Node 24.22.3+, TypeScript, Tailwind CSS 3, shadcn/ui (Radix UI, trimmed set), React Hook Form + Zod 4, lucide-react icons, sonner and shadcn toasts, embla-carousel. Tests: Vitest (Playwright from Phase 2).
 
-**Data flow (current, verified):** components (`ProductsSection`, `CategoriesSection`, `SpecialOffersSection`) import static data **directly** from [data/products.ts](data/products.ts). [services/productService.ts](services/productService.ts) (`fetchCategories`, `fetchProducts`, …) and the TanStack Query provider exist but are **not used anywhere**. `productService.ts` also contains dead Supabase comments and SQL.
+**Data flow (current, verified):** components (`ProductsSection`, `CategoriesSection`, `SpecialOffersSection`) import static data **directly** from [data/products.ts](data/products.ts). [services/productService.ts](services/productService.ts) (`fetchCategories`, `fetchProducts`, …) exist but are **not used anywhere**. `productService.ts` also contains dead Supabase comments and SQL.
 **Target:** the redesign (phase R0) makes `productService.ts` the **only** way the UI gets data (`getCategories`, `listProducts`, `getProductBySlug`, …). Never import `data/*` from components after that. The Payload migration then swaps only the service function bodies.
 
 **Orders (current):** the order form in [components/CartDrawer.tsx](components/CartDrawer.tsx) uses plain `useState` with HTML `required`. It has **no Zod validation and makes no service call**; it only shows a success toast and clears the cart. `submitOrder` in [services/orderService.ts](services/orderService.ts) is an unused mock, and `OrderData` is in [types/index.ts](types/index.ts). Redesign phase R7 rebuilds this with React Hook Form + Zod.
 
 **Cart state:** React Context in [context/CartContext.tsx](context/CartContext.tsx) handles add, remove, update quantity, clear and the total. State is in memory only, with no localStorage persistence. It's displayed in `CartDrawer.tsx`.
 
-**Provider stack** ([app/layout.tsx](app/layout.tsx)): `QueryClientProvider` → `TooltipProvider` → `CartProvider`. When Payload is added, this stack must wrap **only the shop** (the `app/(site)/` route group), not the Payload admin.
+**Provider stack** ([app/layout.tsx](app/layout.tsx), a Server Component with `dynamic = "force-dynamic"`): [components/SiteProviders.tsx](components/SiteProviders.tsx) → `CartProvider` + toasters. When Payload is added, this stack must wrap **only the shop** (the `app/(site)/` route group), not the Payload admin.
 
 **Routing:** currently a single page. Everything renders in [app/page.tsx](app/page.tsx) with smooth-scroll navigation to `#hero`, `#categories`, `#products` and `#about`. The redesign moves to **multiple pages** (see the page map in the UI and design guidelines).
 
-**Components:** page sections live directly in [components/](components/) (`Navbar`, `HeroSection`, `AdBanner`, `SpecialOffersSection`, `CategoriesSection`, `ProductsSection`, `ProductCard`, `CartDrawer`, `Footer`). The 35+ shadcn/ui primitives are in [components/ui/](components/ui/). Don't edit those unless needed; prefer composing them. Helpers: [lib/utils.ts](lib/utils.ts) (`cn`), [hooks/](hooks/) (`use-toast`, `use-mobile`). The path alias `@/*` points to the project root.
+**Components:** page sections live directly in [components/](components/) (`Navbar`, `HeroSection`, `AdBanner`, `SpecialOffersSection`, `CategoriesSection`, `ProductsSection`, `ProductCard`, `CartDrawer`, `Footer`). The shadcn/ui primitives (trimmed to about 20 in Phase 1a) are in [components/ui/](components/ui/). Don't edit those unless needed; prefer composing them. Helpers: [lib/utils.ts](lib/utils.ts) (`cn`), [hooks/](hooks/) (`use-toast`). The path alias `@/*` points to the project root.
 
 **Styling:** HSL CSS variables in [styles/globals.css](styles/globals.css) drive the Tailwind theme in [tailwind.config.ts](tailwind.config.ts). The accent is orange `hsl(35 90% 50%)`, with a neutral "concrete" gray scale and the Roboto font. Dark mode is class-based. Custom animations: `fade-in`, `slide-in`, `accordion-down`, `accordion-up`. Use the existing tokens and classes; don't introduce new hard-coded colours. The full design system is in [SITE_DESCRIPTION.md](SITE_DESCRIPTION.md).
 
 **Config notes:**
-- [next.config.ts](next.config.ts): `output: "export"`, `basePath` and `assetPrefix` set to `/pregmant-shop-local` in production, `images.unoptimized: true`, and `eslint.ignoreDuringBuilds: true` (so run `npm run lint` yourself). The Payload migration removes the static export and basePath.
-- [tsconfig.json](tsconfig.json): `strict` is on, but `noImplicitAny`, `noUnusedLocals` and similar checks are off. Write new code as if they were on (no implicit `any`).
+- [next.config.ts](next.config.ts): a standard server build (no static export, no basePath, image optimisation on). `next build` doesn't lint, so run `npm run lint` yourself (CI does). `output: "standalone"` arrives with the Dockerfile in Phase 7b.
+- [tsconfig.json](tsconfig.json): `strict`, `noImplicitAny`, `strictNullChecks` and `noUnusedLocals` are on.
 - Every interactive component uses `'use client'`, a leftover from the Vite migration. Server Components aren't used yet. With Payload, fetch data on the server (Local API) and pass it down as props or as `initialData`.
 
 ## Payload migration: rules while implementing
 
 Follow [plans/payload-cms-migration-plan.md](plans/payload-cms-migration-plan.md) **phase by phase**. Each phase is a separate feature branch and ends with lint, build and a manual check.
 
-- **Phase 0 first:** Payload requires specific Next.js, React and Node versions. This project is on React 18.3, and Payload / Next 15 App Router expect React 19. Check the **current** Payload docs (use context7 or the web) before you install anything. Don't rely on memory for Payload APIs or version requirements.
+- **Phase 0 first:** Payload requires specific Next.js, React and Node versions. Phase 0 is done: Payload 3.94.2 runs on Next 16.5.1, React 19.3.1 and Node 24.22.3 (see `docs/rpi/pregmat-redesign-payload/notes/spike-results.md`). Check the **current** Payload docs (use context7 or the web) before you install anything. Don't rely on memory for Payload APIs or version requirements.
 - **Never trust client prices or availability.** When a request is submitted, reload prices and the out-of-stock flag from the database on the server, validate the request with Zod, and reject lines whose product is flagged, hidden or deleted. There are no stock numbers: no stock check, no stock decrement and no restock on cancel.
 - **Order model (client call 2026-12-06):** the order is a non-binding request, so every total is an estimate ("Okvirni iznos"). Quantities may be decimal (e.g. 2,5 m²) with no minimum or step checks. The customer gets only the confirmation screen and **no email**; the owner is notified by email plus a second channel (open question Q-26 in the requirements, Viber costs at least about €100 a month). No order email is sent from Gmail: use a test email service in development and a transactional service (Resend, Postmark or Brevo) with SPF, DKIM and DMARC on the client's own domain at go-live.
 - **The admin panel is for a non-technical client:** Serbian labels and descriptions on every field, advanced fields hidden, an editor role limited to products, categories, media, site content and orders (read and status only), and image size hints (e.g. "preporučeno 1200×800").
@@ -178,16 +183,16 @@ The client will provide real photos and data later. Until then, placeholder data
 
 ## Testing
 
-No framework is installed yet. The plan is:
+Vitest is installed (Phase 1a); Playwright is installed with Chromium, Firefox and WebKit projects, and its E2E specs start in Phase 2. The plan is:
 
 - **Vitest** for logic: cart calculations, order validation, price and availability checks, and the Payload-to-UI type mapping.
 - **Playwright** for a few end-to-end flows: browse → filter → add to cart → submit order, plus a check of the out-of-stock state.
 
-Set up Vitest in redesign phase R0 and Playwright in R9 (see the UI redesign plan), then extend both during the Payload phases. For new logic, add or suggest tests in the same change. Until then, verify with `npm run lint`, `npm run build` and a manual check of the affected UI on mobile (390px) and desktop widths.
+Extend both through the phases of the RPI plan. For new logic, add tests in the same change. Verify with `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and a manual check of the affected UI on mobile (390px) and desktop widths.
 
 ## Git workflow
 
-- `main` **auto-deploys to GitHub Pages** through [.github/workflows/nextjs.yml](.github/workflows/nextjs.yml). Treat it as production.
+- `main` runs **CI only** through [.github/workflows/nextjs.yml](.github/workflows/nextjs.yml) (every branch is checked); there is no deployment until the Phase 7b preview environment. Keep `main` green.
 - Work on **feature branches** (e.g. `feat/payload-spike`, `feat/order-email`). The developer **merges locally**; there are no PRs.
 - Never commit, push, merge or delete branches unless asked.
 - The `migration-to-wordpress` branch is an archive. Don't rebase it or delete it.
@@ -229,11 +234,11 @@ Rules:
 - Each phase runs on a feature branch. Never commit, push or merge unless asked (see Git workflow above).
 
 ### Stack
-- Next.js 15 (App Router), React 18, TypeScript (strict), Tailwind CSS 3, shadcn/ui, React Hook Form + Zod.
-  Payload CMS v3 is the planned backend.
+- Next.js 16 (App Router), React 19, Node 24.22.3+, TypeScript (strict), Tailwind CSS 3, shadcn/ui, React Hook Form + Zod 4.
+  Payload CMS 3.94 is the planned backend.
 - Package manager: npm
-- Tests: none yet. Vitest (logic) and Playwright (E2E) are planned (see Testing above).
-- Dev: `npm run dev` · Build: `npm run build` · Lint: `npm run lint` · Test: `npm test` (after Vitest is set up)
+- Tests: Vitest (logic, installed); Playwright (E2E, installed, specs from Phase 2).
+- Dev: `npm run dev` · Build: `npm run build` · Lint: `npm run lint` · Types: `npm run typecheck` · Test: `npm test`
 
 ### Conventions
 - The sections above (Language and content, UI and design guidelines, Git workflow) still apply; RPI documents
