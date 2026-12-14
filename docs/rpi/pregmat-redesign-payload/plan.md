@@ -393,7 +393,7 @@ The branch is throwaway. Keep only: `docs/rpi/pregmat-redesign-payload/notes/spi
 - [x] `npm run lint && npm run typecheck && npm test && npm run build` all pass.
 - [ ] `npm run test:coverage` reports ≥ 80 % lines on `lib/**` (NFR-022, Should).
 - [ ] `grep -r "data/products" components app` finds nothing (only `services/` and `data/` import data).
-- [ ] CI run on the branch is green on Node 24 (NFR-024).
+- [x] CI run on the branch is green on Node 24 (NFR-024).
 **Manual**
 - [ ] `npm run dev` shows the old single page working with the 100+ placeholder products; `npm run db:up` starts Postgres and Mailpit (UI on 8025).
 - [ ] `npm run build && npm run start` serves the site at `http://localhost:3000/` with all images loading (no base path); the repository has no `out/` export, no Pages workflow and no `public/robots.txt`.
@@ -941,7 +941,7 @@ Every **Must** requirement has a phase. Test names refer to the phase sections a
 | NFR-019 | 6 | three-browser Playwright projects | ☐ |
 | NFR-020 | 2 (scan), 6 | `check:strings` | ☐ |
 | NFR-021 | 7 | localized-fields table test | ☐ |
-| NFR-024 | 1 | CI run history | ◐ 1a: workflow written, first green run pending |
+| NFR-024 | 1 | CI run history | ◐ 1a: first green run 2026-12-13 (run 49159007465); 1b must stay green |
 | NFR-027 | 11 | written budget approval | ☐ |
 | NFR-028 | 11 | timed owner session | ☐ |
 | NFR-029 | 11 | 20 test orders | ☐ |
@@ -1030,7 +1030,8 @@ Every **Must** requirement has a phase. Test names refer to the phase sections a
 - **Lint fixes in old code:** `ProductsSection` resets the page and follows the picked category by adjusting state during render instead of in effects (same behaviour); `carousel.tsx` keeps one effect with a reasoned `eslint-disable`; `tailwind.config.ts` uses `import`; the Google Fonts `@import` moved to the top of `globals.css` (Turbopack), replaced by `next/font` in 1b.
 - **`AGENTS.md` kept** (written by `next dev`; points AI tools at `node_modules/next/dist/docs/`); `agentRules` stays default.
 - **`CLAUDE.md` updated (approved by the developer 2026-12-13):** besides Stack, Commands and RPI → Stack, also the stale "Deploy today" and UI rows, Config notes, Provider stack, Testing, Git workflow (CI only, no deployment until 7b) and the Phase 0 sentence about React 18 (plan-review m20).
-- **Open for the developer:** [HUMAN] disable GitHub Pages and enable Dependabot alerts and security updates in the repository settings; first CI run on the branch (NFR-024 criterion); optionally run the workflow once with `workflow_dispatch` for a full-history gitleaks scan. Next warns about a stray `package-lock.json` in the user home folder (outside the repo); deleting it silences the warning.
+- **CI (2026-12-13):** the workflow had been disabled manually in GitHub (the old Pages workflow at the same path); the developer re-enabled it and started it with `workflow_dispatch` on the branch: run 49159007465 green on Node 24 in 1 min 44 s, all steps passed, so the gitleaks full-history scan is clean. Annotations: the 4 known lint warnings only.
+- **Open for the developer:** [HUMAN] disable GitHub Pages and enable Dependabot alerts and security updates in the repository settings; Next warns about a stray `package-lock.json` in the user home folder (outside the repo); deleting it silences the warning.
 
 **Phase 0 implementation (2026-12-09, branch `spike/platform`, not committed).** Result: **GO** for Payload 3.94.2 on Next 16.5.1, React 19.3.1, Node 24.22.3 (details in `notes/spike-results.md`). All ten spikes ran; the two manual criteria (template check in Excel, template and request list sent) are the developer's. Deviations and findings, all to be applied in the phase named:
 - **Environment:** Docker Desktop instead of Rancher Desktop (allowed by §1.2 decision 2); Postgres on host port **5433** because a Windows Postgres service uses 5432, so `DATABASE_URI` defaults to `postgres://pregmat:pregmat_dev@localhost:5433/pregmat` (Phase 1a `.env.example`, §2.4 matrix); Node 24.13.0 was too old for Payload (`engines ^24.22.3`), 24.22.3 is now active.
