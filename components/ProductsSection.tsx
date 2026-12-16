@@ -1,8 +1,11 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { products, categories } from "@/data/products";
 import ProductCard from "./ProductCard";
+import { applyListQuery } from "@/lib/catalog/listQuery";
+import { DEFAULT_LIST_PARAMS } from "@/lib/catalog/listParams";
+import { isQueryTooShort } from "@/lib/catalog/search";
+import type { CatalogCategory, CatalogProduct, CategoryId, SortKey } from "@/lib/catalog/types";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -21,21 +24,27 @@ import {
 import { Button } from "@/components/ui/button";
 
 interface ProductsSectionProps {
-  selectedCategory: number | null;
+  /** All categories: the select shows the top level, the engine needs the subcategories too. */
+  categories: CatalogCategory[];
+  products: CatalogProduct[];
+  selectedCategory: CategoryId | null;
 }
 
-type SortOption = "name-asc" | "name-desc" | "price-asc" | "price-desc";
+/** Whole RSD from a price input, or no limit. */
+function parsePriceInput(text: string): number | null {
+  return /^\d{1,8}$/.test(text.trim()) ? Number(text.trim()) : null;
+}
 
-const PRODUCTS_PER_PAGE = 8;
-
-const ProductsSection = ({ selectedCategory }: ProductsSectionProps) => {
-  const [activeCategory, setActiveCategory] = useState<number>(
-    selectedCategory || categories[0].id
+// Temporary client-side list over the pure engine; Phase 3 moves lists to server pages with URL state.
+const ProductsSection = ({ categories, products, selectedCategory }: ProductsSectionProps) => {
+  const topLevelCategories = categories.filter((category) => category.parentId === null);
+  const [activeCategory, setActiveCategory] = useState<CategoryId>(
+    selectedCategory ?? topLevelCategories[0]?.id ?? ""
   );
   const [searchQuery, setSearchQuery] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
-  const [sortBy, setSortBy] = useState<SortOption>("name-asc");
+  const [sortBy, setSortBy] = useState<SortKey>("naziv-az");
 
   // Follow a category picked in CategoriesSection (state adjusted during render, not in an effect).
   const [lastSelectedCategory, setLastSelectedCategory] = useState(selectedCategory);
@@ -55,52 +64,23 @@ const ProductsSection = ({ selectedCategory }: ProductsSectionProps) => {
   const currentPage = pageState.filterKey === filterKey ? pageState.page : 1;
   const setCurrentPage = (page: number) => setPageState({ filterKey, page });
 
-  const filteredAndSortedProducts = useMemo(() => {
-    let result = products.filter((p) => p.categoryId === activeCategory);
-
-    // Search filter
-    if (searchQuery.trim()) {
-      result = result.filter((p) =>
-        p.name.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
-
-    // Price filters
-    if (minPrice) {
-      result = result.filter((p) => p.price >= Number(minPrice));
-    }
-    if (maxPrice) {
-      result = result.filter((p) => p.price <= Number(maxPrice));
-    }
-
-    // Sorting
-    result.sort((a, b) => {
-      switch (sortBy) {
-        case "name-asc":
-          return a.name.localeCompare(b.name, "sr");
-        case "name-desc":
-          return b.name.localeCompare(a.name, "sr");
-        case "price-asc":
-          return a.price - b.price;
-        case "price-desc":
-          return b.price - a.price;
-        default:
-          return 0;
-      }
-    });
-
-    return result;
-  }, [activeCategory, searchQuery, minPrice, maxPrice, sortBy]);
-
-  // Pagination calculations
-  const totalPages = Math.ceil(
-    filteredAndSortedProducts.length / PRODUCTS_PER_PAGE
+  const result = useMemo(
+    () =>
+      applyListQuery(products, categories, {
+        ...DEFAULT_LIST_PARAMS,
+        categoryId: activeCategory,
+        // A one-letter query would list nothing (FR-031); here it simply does not filter yet.
+        q: isQueryTooShort(searchQuery) ? "" : searchQuery.trim(),
+        priceFrom: parsePriceInput(minPrice),
+        priceTo: parsePriceInput(maxPrice),
+        sort: sortBy,
+        page: currentPage,
+      }),
+    [products, categories, activeCategory, searchQuery, minPrice, maxPrice, sortBy, currentPage]
   );
-  const startIndex = (currentPage - 1) * PRODUCTS_PER_PAGE;
-  const paginatedProducts = filteredAndSortedProducts.slice(
-    startIndex,
-    startIndex + PRODUCTS_PER_PAGE
-  );
+
+  const totalPages = result.total === 0 ? 0 : result.pageCount;
+  const paginatedProducts = result.items;
 
   const activeCategoryName = categories.find(
     (c) => c.id === activeCategory
@@ -126,15 +106,15 @@ const ProductsSection = ({ selectedCategory }: ProductsSectionProps) => {
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-muted-foreground" />
               <Select
-                value={String(activeCategory)}
-                onValueChange={(value) => setActiveCategory(Number(value))}
+                value={activeCategory}
+                onValueChange={(value) => setActiveCategory(value)}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Kategorija" />
                 </SelectTrigger>
                 <SelectContent>
-                  {categories.map((category) => (
-                    <SelectItem key={category.id} value={String(category.id)}>
+                  {topLevelCategories.map((category) => (
+                    <SelectItem key={category.id} value={category.id}>
                       {category.name}
                     </SelectItem>
                   ))}
@@ -187,16 +167,16 @@ const ProductsSection = ({ selectedCategory }: ProductsSectionProps) => {
               <SlidersHorizontal className="h-4 w-4 text-muted-foreground" />
               <Select
                 value={sortBy}
-                onValueChange={(value: SortOption) => setSortBy(value)}
+                onValueChange={(value: SortKey) => setSortBy(value)}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Sortiraj" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="name-asc">Ime (A-Ž)</SelectItem>
-                  <SelectItem value="name-desc">Ime (Ž-A)</SelectItem>
-                  <SelectItem value="price-asc">Cena (najniža)</SelectItem>
-                  <SelectItem value="price-desc">Cena (najviša)</SelectItem>
+                  <SelectItem value="naziv-az">Ime (A-Ž)</SelectItem>
+                  <SelectItem value="naziv-za">Ime (Ž-A)</SelectItem>
+                  <SelectItem value="cena-rastuce">Cena (najniža)</SelectItem>
+                  <SelectItem value="cena-opadajuce">Cena (najviša)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -210,7 +190,7 @@ const ProductsSection = ({ selectedCategory }: ProductsSectionProps) => {
           </span>
           {" • "}
           <span className="font-medium text-foreground">
-            {filteredAndSortedProducts.length}
+            {result.total}
           </span>{" "}
           proizvoda
           {totalPages > 1 && (

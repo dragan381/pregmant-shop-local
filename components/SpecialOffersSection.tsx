@@ -1,6 +1,5 @@
 "use client";
 
-import { products } from "@/data/products";
 import ProductCard from "./ProductCard";
 import {
   Carousel,
@@ -9,9 +8,15 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
+import type { CatalogProduct } from "@/lib/catalog/types";
 
-const SpecialOffersSection = () => {
-  const specialProducts = products.filter((p) => p.isSpecial);
+interface SpecialOffersSectionProps {
+  /** Products on promotion (BR-009), loaded on the server. */
+  products: CatalogProduct[];
+}
+
+const SpecialOffersSection = ({ products }: SpecialOffersSectionProps) => {
+  if (products.length === 0) return null;
 
   return (
     <section className="py-12 md:py-16 bg-card">
@@ -26,7 +31,7 @@ const SpecialOffersSection = () => {
           className="w-full"
         >
           <CarouselContent className="-ml-2 md:-ml-4">
-            {specialProducts.map((product) => (
+            {products.map((product) => (
               <CarouselItem
                 key={product.id}
                 className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/4"

@@ -10,9 +10,8 @@ interface NavbarProps {
 
 const Navbar = ({ onNavigate }: NavbarProps) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { cartItems } = useCart();
-
-  const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  // FR-037: the header counts lines (distinct products), not quantities.
+  const { count: totalItems } = useCart();
 
   const menuItems = [
     { name: "Kategorije", section: "categories" },

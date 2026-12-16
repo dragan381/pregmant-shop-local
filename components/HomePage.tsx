@@ -9,14 +9,24 @@ import ProductsSection from "@/components/ProductsSection";
 import AdBanner from "@/components/AdBanner";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
+import { useCartUi } from "@/context/CartUiContext";
+import type { CatalogCategory, CatalogProduct, CategoryId } from "@/lib/catalog/types";
 
-export default function Home() {
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+interface HomePageProps {
+  /** All categories, subcategories included. */
+  categories: CatalogCategory[];
+  products: CatalogProduct[];
+  promotions: CatalogProduct[];
+}
+
+/** The old single page (Lovable), fed with server-loaded data until the redesign replaces it. */
+export default function HomePage({ categories, products, promotions }: HomePageProps) {
+  const cartUi = useCartUi();
+  const [selectedCategory, setSelectedCategory] = useState<CategoryId | null>(null);
 
   const handleNavigate = (section: string) => {
     if (section === "cart") {
-      setIsCartOpen(true);
+      cartUi.open();
       return;
     }
 
@@ -26,7 +36,7 @@ export default function Home() {
     }
   };
 
-  const handleSelectCategory = (categoryId: number) => {
+  const handleSelectCategory = (categoryId: CategoryId) => {
     setSelectedCategory(categoryId);
     setTimeout(() => {
       const element = document.getElementById("products");
@@ -41,12 +51,15 @@ export default function Home() {
       <Navbar onNavigate={handleNavigate} />
       <HeroSection onNavigate={handleNavigate} />
       <AdBanner />
-      <SpecialOffersSection />
-      <CategoriesSection onSelectCategory={handleSelectCategory} />
-      <ProductsSection selectedCategory={selectedCategory} />
+      <SpecialOffersSection products={promotions} />
+      <CategoriesSection
+        categories={categories.filter((category) => category.parentId === null)}
+        onSelectCategory={handleSelectCategory}
+      />
+      <ProductsSection categories={categories} products={products} selectedCategory={selectedCategory} />
       <AdBanner />
       <Footer />
-      <CartDrawer isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} />
+      <CartDrawer isOpen={cartUi.isOpen} onClose={cartUi.close} />
     </div>
   );
 }

@@ -15,7 +15,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Roboto', 'sans-serif'],
+        // --font-roboto is set by next/font in app/(site)/layout.tsx (self-hosted, NFR-013).
+        sans: ['var(--font-roboto)', 'Roboto', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",

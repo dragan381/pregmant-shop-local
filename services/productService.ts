@@ -1,143 +1,54 @@
-import { categories, products, Category, Product } from "@/data/products";
+// A client import would ship the whole catalogue (and, from Phase 9, Payload) to the browser.
+import "server-only";
+import { placeholderCategories, placeholderProducts } from "@/data/placeholder";
+import { applyListQuery, compareNames } from "@/lib/catalog/listQuery";
+import { isOnPromotion } from "@/lib/catalog/promotion";
+import type { CatalogCategory, CatalogProduct, ListQuery, ListResult } from "@/lib/catalog/types";
 
-// ============================================================
-// SUPABASE INTEGRATION - UNCOMMENT WHEN DATABASE IS READY
-// ============================================================
+/**
+ * The only way the UI gets catalogue data (ADR-001). Until the Phase 9 data swap the loaders
+ * read the bundled placeholder catalogue; afterwards only these function bodies change (a Local
+ * API `find` of published products with an explicit `select`). All list logic stays in the pure
+ * `lib/catalog` engine, so it behaves the same on both data sources. Call from the server only.
+ */
 
-// import { supabase } from "@/integrations/supabase/client";
+/** All categories, in the owner's sort order (FR-075). */
+export async function getCategories(): Promise<CatalogCategory[]> {
+  return [...placeholderCategories].sort((a, b) => a.sortOrder - b.sortOrder || compareNames(a.name, b.name));
+}
 
-// export const fetchCategories = async (): Promise<Category[]> => {
-//   const { data, error } = await supabase
-//     .from('categories')
-//     .select('*')
-//     .order('name');
-//
-//   if (error) {
-//     console.error('Error fetching categories:', error);
-//     throw error;
-//   }
-//
-//   return data || [];
-// };
+/** Top-level categories only (home grid FR-056, header menu FR-061). */
+export async function getTopLevelCategories(): Promise<CatalogCategory[]> {
+  return (await getCategories()).filter((category) => category.parentId === null);
+}
 
-// export const fetchProducts = async (categoryId?: number): Promise<Product[]> => {
-//   let query = supabase
-//     .from('products')
-//     .select('*')
-//     .order('name');
-//
-//   if (categoryId) {
-//     query = query.eq('category_id', categoryId);
-//   }
-//
-//   const { data, error } = await query;
-//
-//   if (error) {
-//     console.error('Error fetching products:', error);
-//     throw error;
-//   }
-//
-//   return data || [];
-// };
+/** Slugs are unique regardless of letter case (BR-011). */
+export async function getCategoryBySlug(slug: string): Promise<CatalogCategory | null> {
+  const wanted = slug.toLowerCase();
+  return placeholderCategories.find((category) => category.slug === wanted) ?? null;
+}
 
-// export const fetchSpecialProducts = async (): Promise<Product[]> => {
-//   const { data, error } = await supabase
-//     .from('products')
-//     .select('*')
-//     .eq('is_special', true)
-//     .order('name');
-//
-//   if (error) {
-//     console.error('Error fetching special products:', error);
-//     throw error;
-//   }
-//
-//   return data || [];
-// };
+export async function listProducts(query: ListQuery): Promise<ListResult> {
+  return applyListQuery(placeholderProducts, placeholderCategories, query);
+}
 
-// export const fetchProductById = async (id: number): Promise<Product | null> => {
-//   const { data, error } = await supabase
-//     .from('products')
-//     .select('*')
-//     .eq('id', id)
-//     .maybeSingle();
-//
-//   if (error) {
-//     console.error('Error fetching product:', error);
-//     throw error;
-//   }
-//
-//   return data;
-// };
+export async function getProductBySlug(slug: string): Promise<CatalogProduct | null> {
+  const wanted = slug.toLowerCase();
+  return placeholderProducts.find((product) => product.slug === wanted) ?? null;
+}
 
-// ============================================================
-// STATIC DATA FUNCTIONS - REPLACE WITH SUPABASE CALLS ABOVE
-// ============================================================
+/** Products on promotion (BR-009) in name order; `limit` caps the home-page section. */
+export async function getPromotions(limit?: number): Promise<CatalogProduct[]> {
+  const promoted = placeholderProducts
+    .filter(isOnPromotion)
+    .sort((a, b) => compareNames(a.name, b.name));
+  return limit === undefined ? promoted : promoted.slice(0, limit);
+}
 
-export const fetchCategories = async (): Promise<Category[]> => {
-  // Simulate API delay
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  return categories;
-};
-
-export const fetchProducts = async (
-  categoryId?: number
-): Promise<Product[]> => {
-  // Simulate API delay
-  await new Promise((resolve) => setTimeout(resolve, 100));
-
-  if (categoryId) {
-    return products.filter((p) => p.categoryId === categoryId);
-  }
-  return products;
-};
-
-export const fetchSpecialProducts = async (): Promise<Product[]> => {
-  // Simulate API delay
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  return products.filter((p) => p.isSpecial);
-};
-
-export const fetchProductById = async (id: number): Promise<Product | null> => {
-  // Simulate API delay
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  return products.find((p) => p.id === id) || null;
-};
-
-// ============================================================
-// SQL SCHEMA FOR FUTURE DATABASE SETUP
-// ============================================================
-
-/*
--- Categories table
-CREATE TABLE public.categories (
-  id SERIAL PRIMARY KEY,
-  name TEXT NOT NULL,
-  slug TEXT NOT NULL UNIQUE,
-  image TEXT,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Products table
-CREATE TABLE public.products (
-  id SERIAL PRIMARY KEY,
-  name TEXT NOT NULL,
-  description TEXT,
-  price NUMERIC(10,2) NOT NULL,
-  image TEXT,
-  category_id INTEGER REFERENCES public.categories(id),
-  is_special BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Enable RLS
-ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
-
--- Allow public read access
-CREATE POLICY "Allow public read categories" ON public.categories
-  FOR SELECT USING (true);
-
-CREATE POLICY "Allow public read products" ON public.products
-  FOR SELECT USING (true);
-*/
+/**
+ * Every product, for the old single-page home that still filters on the client.
+ * @deprecated Temporary: removed with the old home in Phases 3-4, when lists use `listProducts`.
+ */
+export async function getAllProducts(): Promise<CatalogProduct[]> {
+  return [...placeholderProducts];
+}

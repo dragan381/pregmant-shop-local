@@ -1,83 +1,100 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import type { CatalogProduct, ProductId } from "@/lib/catalog/types";
+import { cartCount, cartReducer, checkAdd, EMPTY_CART, type AddCheck } from "@/lib/cart/cartReducer";
+import { loadCart, saveCart, STORAGE_KEY } from "@/lib/cart/cartStorage";
+import { priceLines } from "@/lib/cart/priceLines";
+import { toCartSnapshot } from "@/lib/cart/snapshot";
+import type { CartLine } from "@/lib/cart/types";
 
-export interface CartItem {
-  id: number;
-  name: string;
-  price: number;
-  quantity: number;
-  image: string;
+interface CartContextValue {
+  lines: CartLine[];
+  /** Number of lines, shown in the header (FR-037). */
+  count: number;
+  /** "Okvirni iznos" from the prices stored with the lines; Phase 5 adds the FR-036 check. */
+  total: number;
+  /** False until the stored cart has been read, so the server and first client render agree. */
+  isHydrated: boolean;
+  /** Returns why an add was refused, so the caller can show the Serbian message. */
+  addItem: (product: CatalogProduct, quantity: number) => AddCheck;
+  setQuantity: (productId: ProductId, quantity: number) => void;
+  removeItem: (productId: ProductId) => void;
+  clear: () => void;
 }
 
-interface CartContextType {
-  cartItems: CartItem[];
-  addToCart: (item: Omit<CartItem, "quantity">, quantity: number) => void;
-  removeFromCart: (id: number) => void;
-  updateQuantity: (id: number, quantity: number) => void;
-  clearCart: () => void;
-  getTotalPrice: () => number;
-}
+const CartContext = createContext<CartContextValue | undefined>(undefined);
 
-const CartContext = createContext<CartContextType | undefined>(undefined);
+export function CartProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(cartReducer, EMPTY_CART);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const stateRef = useRef(state);
+  // Set when the lines came from storage (another tab), so they are not written straight back.
+  const skipNextSave = useRef(false);
 
-export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
-  const addToCart = (item: Omit<CartItem, "quantity">, quantity: number) => {
-    setCartItems((prev) => {
-      const existingItem = prev.find((i) => i.id === item.id);
-      if (existingItem) {
-        return prev.map((i) =>
-          i.id === item.id ? { ...i, quantity: i.quantity + quantity } : i
-        );
-      }
-      return [...prev, { ...item, quantity }];
-    });
-  };
+  // localStorage exists only in the browser, so the stored cart is read after the first render.
+  useEffect(() => {
+    dispatch({ type: "hydrate", lines: loadCart(window.localStorage, Date.now()) });
+    setIsHydrated(true); // eslint-disable-line react-hooks/set-state-in-effect -- one-time sync from browser storage
 
-  const removeFromCart = (id: number) => {
-    setCartItems((prev) => prev.filter((item) => item.id !== id));
-  };
+    // Another tab changed the cart: take its version instead of overwriting it with ours.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY && event.key !== null) return;
+      skipNextSave.current = true;
+      dispatch({ type: "replace", lines: loadCart(window.localStorage, Date.now()) });
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
-  const updateQuantity = (id: number, quantity: number) => {
-    if (quantity <= 0) {
-      removeFromCart(id);
+  useEffect(() => {
+    if (!isHydrated) return;
+    if (skipNextSave.current) {
+      skipNextSave.current = false;
       return;
     }
-    setCartItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, quantity } : item))
-    );
-  };
+    saveCart(window.localStorage, state.lines, Date.now());
+  }, [isHydrated, state.lines]);
 
-  const clearCart = () => {
-    setCartItems([]);
-  };
-
-  const getTotalPrice = () => {
-    return cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  };
-
-  return (
-    <CartContext.Provider
-      value={{
-        cartItems,
-        addToCart,
-        removeFromCart,
-        updateQuantity,
-        clearCart,
-        getTotalPrice,
-      }}
-    >
-      {children}
-    </CartContext.Provider>
+  const addItem = useCallback((product: CatalogProduct, quantity: number): AddCheck => {
+    const check = checkAdd(stateRef.current, product.id, quantity);
+    if (check === "ok") {
+      dispatch({ type: "add", productId: product.id, product: toCartSnapshot(product), quantity });
+    }
+    return check;
+  }, []);
+  const setQuantity = useCallback(
+    (productId: ProductId, quantity: number) => dispatch({ type: "setQuantity", productId, quantity }),
+    [],
   );
-};
+  const removeItem = useCallback((productId: ProductId) => dispatch({ type: "remove", productId }), []);
+  const clear = useCallback(() => dispatch({ type: "clear" }), []);
 
-export const useCart = () => {
+  const value = useMemo<CartContextValue>(
+    () => ({
+      lines: state.lines,
+      count: cartCount(state),
+      total: priceLines(state.lines.map((line) => ({ unitPrice: line.product.price, quantity: line.quantity }))).total,
+      isHydrated,
+      addItem,
+      setQuantity,
+      removeItem,
+      clear,
+    }),
+    [state, isHydrated, addItem, setQuantity, removeItem, clear],
+  );
+
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+}
+
+export function useCart(): CartContextValue {
   const context = useContext(CartContext);
   if (!context) {
     throw new Error("useCart must be used within a CartProvider");
   }
   return context;
-};
+}

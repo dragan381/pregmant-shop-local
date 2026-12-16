@@ -1,6 +1,5 @@
 "use client";
 
-import { categories } from "@/data/products";
 import {
   Carousel,
   CarouselContent,
@@ -8,12 +7,16 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
+import type { CatalogCategory, CategoryId } from "@/lib/catalog/types";
 
 interface CategoriesSectionProps {
-  onSelectCategory: (categoryId: number) => void;
+  categories: CatalogCategory[];
+  onSelectCategory: (categoryId: CategoryId) => void;
 }
 
-const CategoriesSection = ({ onSelectCategory }: CategoriesSectionProps) => {
+const FALLBACK_IMAGE = "/images/hero-construction.jpg";
+
+const CategoriesSection = ({ categories, onSelectCategory }: CategoriesSectionProps) => {
   return (
     <section id="categories" className="py-12 md:py-16 bg-muted">
       <div className="container-boxed">
@@ -37,7 +40,7 @@ const CategoriesSection = ({ onSelectCategory }: CategoriesSectionProps) => {
                   onClick={() => onSelectCategory(category.id)}
                 >
                   <img
-                    src={category.image}
+                    src={category.image?.url ?? FALLBACK_IMAGE}
                     alt={category.name}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                   />

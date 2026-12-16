@@ -1,23 +1,21 @@
 "use client";
 
-import { X, Trash2, Plus, Minus, ShoppingBag } from "lucide-react";
+import { X, Trash2, Plus, Minus, ShoppingBag, Package } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useState } from "react";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import { formatPrice, formatQuantityNumber } from "@/lib/catalog/format";
+import type { ProductId } from "@/lib/catalog/types";
+import { estimatedTotal } from "@/lib/messages/sr";
 
 interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+// Old Lovable drawer on the new cart state; Phase 5 rebuilds it (FR-034, FR-036) with the /zahtev form.
 const CartDrawer = ({ isOpen, onClose }: CartDrawerProps) => {
-  const {
-    cartItems,
-    removeFromCart,
-    updateQuantity,
-    getTotalPrice,
-    clearCart,
-  } = useCart();
+  const { lines, removeItem, setQuantity, total, clear } = useCart();
   const [showOrderForm, setShowOrderForm] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
@@ -27,13 +25,20 @@ const CartDrawer = ({ isOpen, onClose }: CartDrawerProps) => {
     note: "",
   });
 
+  const decreaseQuantity = (productId: ProductId, quantity: number) => {
+    if (quantity - 1 <= 0) {
+      removeItem(productId);
+      return;
+    }
+    setQuantity(productId, quantity - 1);
+  };
+
   const handleSubmitOrder = (e: React.FormEvent) => {
     e.preventDefault();
-    toast({
-      title: "Porudžbina poslata!",
+    toast("Porudžbina poslata!", {
       description: "Kontaktiraćemo vas u najkraćem roku.",
     });
-    clearCart();
+    clear();
     setShowOrderForm(false);
     setFormData({ name: "", phone: "", email: "", address: "", note: "" });
     onClose();
@@ -52,7 +57,7 @@ const CartDrawer = ({ isOpen, onClose }: CartDrawerProps) => {
         <div className="flex items-center justify-between p-4 border-b border-border">
           <h2 className="text-xl font-bold flex items-center gap-2">
             <ShoppingBag className="w-5 h-5" />
-            Korpa
+            Zahtev
           </h2>
           <button
             onClick={onClose}
@@ -64,10 +69,10 @@ const CartDrawer = ({ isOpen, onClose }: CartDrawerProps) => {
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4">
-          {cartItems.length === 0 ? (
+          {lines.length === 0 ? (
             <div className="text-center py-12">
               <ShoppingBag className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-              <p className="text-muted-foreground">Vaša korpa je prazna</p>
+              <p className="text-muted-foreground">Vaš zahtev je prazan</p>
             </div>
           ) : showOrderForm ? (
             <form onSubmit={handleSubmitOrder} className="space-y-4">
@@ -140,38 +145,44 @@ const CartDrawer = ({ isOpen, onClose }: CartDrawerProps) => {
             </form>
           ) : (
             <div className="space-y-4">
-              {cartItems.map((item) => (
+              {lines.map((line) => (
                 <div
-                  key={item.id}
+                  key={line.productId}
                   className="flex gap-3 p-3 bg-muted rounded-lg"
                 >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="w-16 h-16 object-cover rounded"
-                  />
+                  {line.product.imageUrl ? (
+                    <img
+                      src={line.product.imageUrl}
+                      alt={line.product.name}
+                      className="w-16 h-16 object-cover rounded"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded bg-card flex items-center justify-center" aria-hidden="true">
+                      <Package className="w-6 h-6 text-muted-foreground" />
+                    </div>
+                  )}
                   <div className="flex-1 min-w-0">
                     <h4 className="font-medium text-sm line-clamp-1">
-                      {item.name}
+                      {line.product.name}
                     </h4>
                     <p className="text-accent font-bold text-sm">
-                      {item.price.toLocaleString("sr-RS")} RSD
+                      {formatPrice(line.product.price)} / {line.product.unit}
                     </p>
                     <div className="flex items-center gap-2 mt-2">
                       <button
                         onClick={() =>
-                          updateQuantity(item.id, item.quantity - 1)
+                          decreaseQuantity(line.productId, line.quantity)
                         }
                         className="p-1 hover:bg-secondary rounded"
                       >
                         <Minus className="w-3 h-3" />
                       </button>
-                      <span className="text-sm w-6 text-center">
-                        {item.quantity}
+                      <span className="text-sm min-w-6 text-center">
+                        {formatQuantityNumber(line.quantity)}
                       </span>
                       <button
                         onClick={() =>
-                          updateQuantity(item.id, item.quantity + 1)
+                          setQuantity(line.productId, line.quantity + 1)
                         }
                         className="p-1 hover:bg-secondary rounded"
                       >
@@ -180,7 +191,7 @@ const CartDrawer = ({ isOpen, onClose }: CartDrawerProps) => {
                     </div>
                   </div>
                   <button
-                    onClick={() => removeFromCart(item.id)}
+                    onClick={() => removeItem(line.productId)}
                     className="p-2 text-destructive hover:bg-destructive/10 rounded self-start"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -192,12 +203,12 @@ const CartDrawer = ({ isOpen, onClose }: CartDrawerProps) => {
         </div>
 
         {/* Footer */}
-        {cartItems.length > 0 && (
+        {lines.length > 0 && (
           <div className="border-t border-border p-4 space-y-4">
             <div className="flex justify-between items-center text-lg font-bold">
-              <span>Ukupno:</span>
+              <span>{estimatedTotal}:</span>
               <span className="text-accent">
-                {getTotalPrice().toLocaleString("sr-RS")} RSD
+                {formatPrice(total)}
               </span>
             </div>
             {showOrderForm ? (

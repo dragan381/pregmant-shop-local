@@ -3,8 +3,8 @@ title: "Requirements Specification — PREGMAT webshop redesign + Payload CMS"
 slug: pregmat-redesign-payload
 phase: research
 status: draft
-version: 0.12
-date: 2026-12-09
+version: 0.13
+date: 2026-12-16
 source: research.md
 next: plan.md
 ---
@@ -180,18 +180,19 @@ As a contractor, I want to filter and sort a category and share the URL, so that
 
 ```gherkin
 Scenario: Filter by availability and price and keep it in the URL
-  Given the category "Cement i malteri" has 24 products and I am on page 2
+  Given a category has 30 products, at least one flagged "Nema na stanju" and at least one priced above 1000 RSD, and I am on page 2
   When I tick "Sakrij nedostupne" and enter "Cena do" 1000
   Then the list returns to page 1
+  And the list shows no flagged product and no product priced above 1000 RSD
   And the URL contains dostupno=1 and cenaDo=1000
   And opening that URL in a new tab shows the same products
 
 Scenario: No results
-  Given I filter the category so that no product matches
+  Given I filter a category with 30 products so that no product matches
   When the list is empty
   Then I see "Nema proizvoda koji odgovaraju kriterijumima pretrage."
   And I see "Resetuj filtere" and the shop's phone number as a call link
-  And activating "Resetuj filtere" shows all 24 products again
+  And activating "Resetuj filtere" shows all 30 products again in the default order, 24 on page 1 and 6 on page 2, and the URL contains none of strana, sort, dostupno, cenaOd, cenaDo
 
 Scenario: Filters on a phone
   Given my viewport is 390 px wide
@@ -987,10 +988,10 @@ Scenario: Sitemap and robots after go-live
   And the html element of every page has lang="sr-Latn"
 
 Scenario: Filter variants
-  Given the category list with ?sort=cena-rastuce
+  Given a category with 30 products, listed with ?sort=cena-rastuce
   When I read the page head
   Then it has "noindex, follow"
-  And page 2 of the unfiltered category (?strana=2) has a canonical link to itself and no noindex
+  And page 2 of the same category without filters (?strana=2) has a canonical link to itself and no noindex
 ```
 
 ### 4.14 Feature: Pre-launch protection and go-live
@@ -1210,7 +1211,7 @@ Scenario: Switch off at go-live
 - **C-07 Timeline and team:** a solo developer and no fixed launch date: the developer wants to launch as soon as possible (G-04, A-03). `CLAUDE.md` names about one month from December 2026 as an aim, not a deadline.
 - **C-08 Legal:** each legal text (FR-069, FR-070, FR-071, FR-129) must be approved in writing by the client before go-live (Q-25); a lawyer's review is optional (Dep-2).
 - **C-09 Domain and email:** the client has no domain yet (C4); the client's company registers a `.rs` domain in its own name as soon as possible (Q-03). No order email is sent from Gmail or any other consumer mailbox. During development and on the preview environment, emails go to a test email service. At go-live, the site sends through a transactional email service (Resend, Postmark or Brevo) on the production domain with SPF, DKIM and DMARC. The system sends no email to customers; when a customer needs one, the owner writes it by hand from their own inbox (Q-05, Q-19). The order stored in the admin is the source of truth; email is a notification.
-- **C-10 Placeholder data:** until real data arrives, at least 10 categories (some with subcategories, never deeper than two levels), at least 5 distinct brand texts across the products, with some products without a brand, two spellings that differ only in letter case, two that differ only in diacritics, one product whose name already contains its brand and two products with the same name and different brands, and 10 products per category, including products without photos, flagged "Nema na stanju", on promotion, with very long names, with every unit (including m² and m), with a package quantity (FR-026) and with a quantity step greater than 1 [D].
+- **C-10 Placeholder data:** until real data arrives, at least 10 categories (some with subcategories, never deeper than two levels), at least 5 distinct brand texts across the products, with some products without a brand, two spellings that differ only in letter case, two that differ only in diacritics, one product whose name already contains its brand and two products with the same name and different brands, and 10 products per category, including products without photos, flagged "Nema na stanju", on promotion, with very long names, with every unit (including m² and m), with a package quantity (FR-026) and with a quantity step greater than 1, and at least one category with exactly 30 products, at least one of them flagged "Nema na stanju" and at least one priced above 1000 RSD (US-002 paging scenarios, US-017 page 2) [D].
 - **C-11 Secrets:** only in `.env.local` and the host's environment settings, never in the repository (D).
 - **C-12 Spike gate:** the spikes 1 to 6 in `notes/tech-researcher.md` run before the phase that depends on them, each with a written fallback: the seed misses its time limit → the developer runs it in batches of 100 rows (NFR-007); uploads above 4.5 MB fail on the host → the upload limit in FR-079 drops to 4 MB; the database cold start is too slow → move to a VPS option (research §7.2); the test email service or the sending service does not deliver → the order stays in the admin, which is the source of truth (C-09); the second notification channel fails its test → email stays the only channel (Q-26).
 
@@ -1347,3 +1348,4 @@ Minor items from the research that the plan should settle: the ESLint setup (no 
 | 2026-12-09 | Developer feedback via `/rpi:iterate` (security review: SQL injection and similar attacks) | READY AFTER FIXES: 0 BLOCKER, 12 MAJOR, 14 MINOR (all MAJOR applied) | **Version 0.10. New (security):** NFR-036 (injection and query parameters), NFR-037 (output escaping and XSS), NFR-038 (security headers and CSP), NFR-039 (session cookie and CSRF), NFR-040 (upload content checks and SSRF), NFR-041 (order size and global abuse limits), NFR-042 (admin access, Should), NFR-043 (email header injection), NFR-044 (spreadsheet injection), NFR-045 (dependency patching), NFR-046 (database, backup and error-message hardening), NFR-047 (no public order lookup), NFR-048 (scan before go-live), NFR-049 to NFR-051 (no anonymous writes, client IP, API surface), NFR-052 to NFR-054 (Should: event log, session lifetime, incident runbook), NFR-055 (second factor, split from NFR-042, which is now Must); RR-06; Q-30 (CAPTCHA, default no). **Already covered and unchanged:** NFR-010, NFR-012, NFR-034, FR-044 to FR-046, FR-105, NFR-011. **Decisions taken that you may override:** no CAPTCHA at launch (Q-30); a second factor is Should, not Must, because Payload's support must be checked; the dependency patch window is 7 days (48 hours for critical advisories). Affected plan parts: Phase 0 (spikes S9, S10), 1a (CI audit), 3, 5, 7.1, 7.2, 10a, 11b, new ADR-008. | **Reviewer MAJOR fixes applied:** CSP detail and HSTS on production only (NFR-038), scan with credentials and production re-check (NFR-048), no GET change except with `CRON_SECRET` (NFR-039), accept-and-flag instead of blocking at 100 orders an hour (NFR-041, overridable in Q-30), allow-list and storage feasibility (NFR-046), literal LIKE wildcards (NFR-036), signature-only upload check (NFR-040), C-01 allows security releases. **Not applied (MINOR):** the Must-set count in §2.2 (now about 32 of 47 NFRs are Must, update on the next pass), FR-146 change attribution (not added; ask if wanted), review-row ordering is as the table (newest rows are not sorted). Product-owner questions left open: who patches after hand-over (NFR-045), whether the owner accepts TOTP (NFR-055), who signs scan findings. |
 | 2026-12-09 | Developer answers to the security governance questions (version 0.11) | Not reviewed (small change) | **Changed:** NFR-045 (the developer patches monthly, and within 7 days or 48 hours for security releases; the owner manages content only), NFR-055 (now **Must** for the Administrator role, Editor optional and off by default; fallback if Payload lacks TOTP), NFR-048 (the developer alone signs off scan findings). **Resolved:** the three open product-owner questions of the 2026-12-09 review. Affected plan parts: spike S10, Phase 7.3 (TOTP for Administrator), Phase 11b (sign-off, maintenance runbook), `docs/runbooks/patching.md`. |
 | 2026-12-09 | Developer decision (version 0.12) | Not reviewed (wording only) | **Changed:** NFR-045 now keeps audit exceptions in the committed `audit-ci.jsonc` allowlist (reason and review date within 30 days) instead of `docs/runbooks/`; this removes the deviation logged in plan v0.7. |
+| 2026-12-16 | Developer feedback via `/rpi:iterate` (version 0.13; contradiction found in plan Phase 1b); rpi:requirements-reviewer on the changed sections | READY FOR PLANNING: 0 BLOCKER, 0 MAJOR, 5 MINOR (all applied) | **Changed:** US-002 scenarios "Filter by availability and price and keep it in the URL" and "No results". A category of 24 products has no page 2 at 24 products per page (FR-002), so both scenarios now use a category with 30 products, the same set as the "Page size" scenario. **Review fixes:** the first scenario's Given requires a flagged product and one above 1000 RSD and its Then checks they are gone; the reset check also asserts the default order and a URL without `strana`, `sort`, `dostupno`, `cenaOd`, `cenaDo` (FR-009); US-017 "Filter variants" names a 30-product category so page 2 exists; C-10 now requires a 30-product category with those edge cases. No ID changed. **Affected plan parts:** Phase 1b placeholder step (the note "US-002's '24 products … page 2' wording is inconsistent … log it for `/rpi:iterate`" can go), Phase 3 E2E flow 1 (`e2e/flows.spec.ts` says "category with 24+ products"; make it the 30-product fixture category `izolacija`, because the reset check needs exactly 24 + 6), the Phase 3 FR-102 E2E and US-017 SEO E2E (page 2 of the same category), and the plan's §10 "Still open" note (now resolved). The placeholder data needs no change: "Izolacija" has exactly 30 products, 2 flagged and prices from 120 to 4590 RSD. |
