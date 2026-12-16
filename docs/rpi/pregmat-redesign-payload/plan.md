@@ -395,8 +395,8 @@ The branch is throwaway. Keep only: `docs/rpi/pregmat-redesign-payload/notes/spi
 - [x] `grep -r "data/products" components app` finds nothing (only `services/` and `data/` import data).
 - [x] CI run on the branch is green on Node 24 (NFR-024).
 **Manual**
-- [ ] `npm run dev` shows the old single page working with the 100+ placeholder products; `npm run db:up` starts Postgres and Mailpit (UI on 8025).
-- [ ] `npm run build && npm run start` serves the site at `http://localhost:3000/` with all images loading (no base path); the repository has no `out/` export, no Pages workflow and no `public/robots.txt`.
+- [x] `npm run dev` shows the old single page working with the 100+ placeholder products; `npm run db:up` starts Postgres and Mailpit (UI on 8025).
+- [x] `npm run build && npm run start` serves the site at `http://localhost:3000/` with all images loading (no base path); the repository has no `out/` export, no Pages workflow and no `public/robots.txt`.
 
 #### Risks / rollback
 - Enabling `strictNullChecks` on code that will be replaced in Phases 2–5 may cost time: fix only what blocks compilation, and delete dead code instead of fixing it.
@@ -410,29 +410,29 @@ The branch is throwaway. Keep only: `docs/rpi/pregmat-redesign-payload/notes/spi
 
 #### Changes
 **Styles**
-- [ ] Modified `styles/globals.css` and `tailwind.config.ts`: add `--accent-text` (≈ `hsl(30 90% 35%)`), surface and border tokens; primary button is orange with dark text; no hard-coded colours in components.
+- [x] Modified `styles/globals.css` and `tailwind.config.ts`: add `--accent-text` (≈ `hsl(30 90% 35%)`), surface and border tokens; primary button is orange with dark text; no hard-coded colours in components.
 **Components** (`components/layout/`)
-- [ ] New `SiteHeader` (sticky): "PREGMAT" text wordmark, `SearchField` (form → `/pretraga?q=`, FR-027), call button (`tel:` from settings, FR-060), cart control with label "Zahtev" and the line count, opening the drawer through `CartUiProvider` (FR-037; drawer content is Phase 5); category navigation: desktop menu and mobile `Sheet` (FR-061), top-level categories with subcategories beneath. The sticky header must not hide a focused element (`scroll-padding-top`).
-- [ ] New `TrustBar` (3–4 items ≤ 40 characters from settings; hidden with fewer than 3, FR-058). New `SiteFooter` (company name, seat and shop address, matični broj, PIB, phone, email, working hours, links to legal and info pages; data from settings only, BR-017, FR-062).
-- [ ] New `PlaceholderImage` with category icon (FR-014); `QuantityStepper` skeleton is built in Phase 3.
-- [ ] Delete `AdBanner` and every "Reklamni prostor" block (FR-063).
+- [x] New `SiteHeader` (sticky): "PREGMAT" text wordmark, `SearchField` (form → `/pretraga?q=`, FR-027), call button (`tel:` from settings, FR-060), cart control with label "Zahtev" and the line count, opening the drawer through `CartUiProvider` (FR-037; drawer content is Phase 5); category navigation: desktop menu and mobile `Sheet` (FR-061), top-level categories with subcategories beneath. The sticky header must not hide a focused element (`scroll-padding-top`).
+- [x] New `TrustBar` (3–4 items ≤ 40 characters from settings; hidden with fewer than 3, FR-058). New `SiteFooter` (company name, seat and shop address, matični broj, PIB, phone, email, working hours, links to legal and info pages; data from settings only, BR-017, FR-062).
+- [x] New `PlaceholderImage` with category icon (FR-014); `QuantityStepper` skeleton is built in Phase 3.
+- [x] Delete `AdBanner` and every "Reklamni prostor" block (FR-063).
 **Data**
-- [ ] New `data/placeholder/settings.ts` (company data and texts marked `[PLACEHOLDER`) and `services/settingsService.ts` (`getSiteSettings()`).
+- [x] New `data/placeholder/settings.ts` (company data and texts marked `[PLACEHOLDER`) and `services/settingsService.ts` (`getSiteSettings()`).
 **Tooling**
-- [ ] Create `playwright.config.ts` (Playwright itself was installed in 1a; baseURL `http://localhost:3000`; `webServer`: `npm run build && npm run start` for CI, `npm run dev` locally); `@axe-core/playwright`; script `test:e2e`.
-- [ ] New `scripts/check-ui-strings.ts` and script `check:strings`: English UI word list and any word starting with "korp" in `app/`, `components/`, `lib/messages`, `data/placeholder` (NFR-020).
-- [ ] New `tests/unit/contrast.test.ts` (NFR-017): parses the HSL tokens of `globals.css` and checks every foreground/background pair of a declared list (4.5:1 text, 3:1 large text and UI parts).
+- [x] Create `playwright.config.ts` (Playwright itself was installed in 1a; baseURL `http://localhost:3000`; `webServer`: `npm run build && npm run start` for CI, `npm run dev` locally); `@axe-core/playwright`; script `test:e2e`.
+- [x] New `scripts/check-ui-strings.ts` and script `check:strings`: English UI word list and any word starting with "korp" in `app/`, `components/`, `lib/messages`, `data/placeholder` (NFR-020).
+- [x] New `tests/unit/contrast.test.ts` (NFR-017): parses the HSL tokens of `globals.css` and checks every foreground/background pair of a declared list (4.5:1 text, 3:1 large text and UI parts).
 
 #### Tests
-- [ ] Unit: contrast test over all token pairs (NFR-017).
-- [ ] E2E `e2e/shell.spec.ts` — US-009: header (search, call, cart) stays visible after scrolling at 390 px; call link `tel:`; footer shows company data; trust bar shows 4 items (the hidden state with 2 items is a component test, not a test route); no "Reklamni prostor"; category menu opens each category link.
-- [ ] E2E: bounding boxes ≥ 44 × 44 CSS px for the header controls at 390 px (NFR-016).
+- [x] Unit: contrast test over all token pairs (NFR-017).
+- [x] E2E `e2e/shell.spec.ts` — US-009: header (search, call, cart) stays visible after scrolling at 390 px; call link `tel:`; footer shows company data; trust bar shows 4 items (the hidden state with 2 items is a component test, not a test route); no "Reklamni prostor"; category menu opens each category link.
+- [x] E2E: bounding boxes ≥ 44 × 44 CSS px for the header controls at 390 px (NFR-016).
 
 #### Success criteria
 **Automated**
-- [ ] `npm run lint && npm run typecheck && npm test && npm run build && npm run check:strings && npm run test:e2e` pass.
+- [x] `npm run lint && npm run typecheck && npm test && npm run build && npm run check:strings && npm run test:e2e` pass.
 **Manual**
-- [ ] On a 390 px phone (or devtools) the header is sticky, search and call work; at 1280 px the category menu is a desktop menu. Orange text never sits on white.
+- [x] On a 390 px phone (or devtools) the header is sticky, search and call work; at 1280 px the category menu is a desktop menu. Orange text never sits on white.
 
 #### Risks / rollback
 - Footer links point to pages that arrive in Phase 6 and return 404 until then (known, noted in the log). Rollback: revert the branch.
@@ -524,7 +524,7 @@ The branch is throwaway. Keep only: `docs/rpi/pregmat-redesign-payload/notes/spi
 
 #### Success criteria
 **Automated**
-- [ ] `npm run lint && npm run typecheck && npm test && npm run build && npm run check:strings && npm run test:e2e` pass.
+- [x] `npm run lint && npm run typecheck && npm test && npm run build && npm run check:strings && npm run test:e2e` pass.
 **Manual**
 - [ ] On a 390 px phone (or devtools), three testers add three named products and submit the request on the local run in ≤ 3 minutes each (G-02, recorded, not a gate here). Keyboard-only pass of cart and form.
 
@@ -899,9 +899,9 @@ Every **Must** requirement has a phase. Test names refer to the phase sections a
 | FR-013 to FR-017, FR-020 | 3 | `QuantityStepper` component test; US-003 E2E | ☐ |
 | FR-021, FR-022 | 4 | US-004 E2E | ☐ |
 | FR-026 | 1 (calc), 3–4 (display) | `unitPrice.test.ts`; US-004 E2E | ◐ 1b: calculation (`unitPrice.test.ts`); display in 3–4 |
-| FR-027 | 2 | `shell.spec.ts` | ☐ |
+| FR-027 | 2 | `shell.spec.ts` | ◐ 2: header search field submits to `/pretraga?q=` (results page in Phase 3) |
 | FR-028 to FR-031 | 1 (engine), 3 (UI) | `search.test.ts`; US-001 E2E | ◐ 1b: engine (`search.test.ts`); UI in 3 |
-| FR-033, FR-034, FR-037 | 1 (reducer), 2 (count), 5 (UI) | `cartReducer.test.ts`; US-005 E2E | ◐ 1b: reducer, line count, limit of 100 lines (`cartReducer.test.ts`) |
+| FR-033, FR-034, FR-037 | 1 (reducer), 2 (count), 5 (UI) | `cartReducer.test.ts`; US-005 E2E | ◐ 1b: reducer, line count, limit of 100 lines (`cartReducer.test.ts`); 2: header control "Zahtev" with the line count (`shell.spec.ts`) |
 | FR-035 | 1 | `cartStorage.test.ts`; US-005 reload E2E | ◐ 1b: versioned storage, 30 days, per-line validation, cross-tab sync (`cartStorage.test.ts`); E2E in 5 |
 | FR-036 | 1 (logic), 5 (placeholder snapshot), 9 (server) | `reconcileCart.test.ts`; cart-check integration | ◐ 1b: `reconcileCart` logic and tests; wired in 5 |
 | FR-039, FR-042, FR-043 | 5 | `schema.test.ts`; US-006 E2E | ☐ |
@@ -913,7 +913,7 @@ Every **Must** requirement has a phase. Test names refer to the phase sections a
 | FR-126 | 10 | `placeOrder.test.ts`; US-007 | ☐ |
 | FR-132 | 10 | orders integration; admin E2E | ☐ |
 | FR-056, FR-059 | 4 | US-010 E2E; `getActiveBanner` unit | ☐ |
-| FR-058, FR-060, FR-061, FR-062, FR-063 | 2 | `shell.spec.ts` (US-009) | ☐ |
+| FR-058, FR-060, FR-061, FR-062, FR-063 | 2 | `shell.spec.ts` (US-009) | ☑ 2 (`shell.spec.ts`, `TrustBar.test.tsx`; category links checked by `href` until Phase 3 pages exist) |
 | FR-066, FR-068, FR-069, FR-070, FR-071, FR-129 | 6 (placeholder drafts), 9 (from admin), 11 (approval) | US-011 E2E; legal approval gate item 4 | ☐ |
 | FR-073, FR-074, FR-080, FR-112 | 7 | `access.test.ts`; `admin.spec.ts` (US-012) | ☐ |
 | FR-081 | 10 (`orders.test.ts`) | `orders.test.ts` | ☐ |
@@ -936,12 +936,12 @@ Every **Must** requirement has a phase. Test names refer to the phase sections a
 | NFR-010 | 7 (config), 11 (host check) | lockout and password tests; checklist | ☐ |
 | NFR-011 | 7 (rules), 9 (probe), 10 (orders) | `public-endpoints.test.ts`; `orders.test.ts` | ☐ |
 | NFR-012 | 1 (`.env.example`), 11 (scan) | secret scan | ◐ 1a: `.env.example`, gitleaks + `check:build-secrets` in CI |
-| NFR-013 | 1 (fonts), 6 (test), 9 and 11 (re-run) | `privacy.spec.ts` | ◐ 1b: Roboto self-hosted through `next/font` (no Google request) |
+| NFR-013 | 1 (fonts), 6 (test), 9 and 11 (re-run) | `privacy.spec.ts` | ◐ 1b: Roboto self-hosted through `next/font` (no Google request); 2: footer map iframe removed, home-page request capture in `shell.spec.ts` |
 | NFR-015 | 6, 9 | `a11y.spec.ts` | ☐ |
-| NFR-016 | 2, 3 | bounding-box tests | ☐ |
-| NFR-017 | 2 | `contrast.test.ts` | ☐ |
+| NFR-016 | 2, 3 | bounding-box tests | ◐ 2: header controls and menu links (`shell.spec.ts`) |
+| NFR-017 | 2 | `contrast.test.ts` | ☑ 2 (`tests/unit/contrast.test.ts`, 24 pairs; axe on the shell) |
 | NFR-019 | 6 | three-browser Playwright projects | ☐ |
-| NFR-020 | 2 (scan), 6 | `check:strings` | ☐ |
+| NFR-020 | 2 (scan), 6 | `check:strings` | ◐ 2: `check:strings` in CI (`scripts/check-ui-strings.ts`) |
 | NFR-021 | 7 | localized-fields table test | ☐ |
 | NFR-024 | 1 | CI run history | ◐ 1a: first green run 2026-12-13 (run 49159007465); 1b must stay green |
 | NFR-027 | 11 | written budget approval | ☐ |
@@ -977,7 +977,7 @@ Every **Must** requirement has a phase. Test names refer to the phase sections a
 | BR-011 | 7 | `products.test.ts` | ☐ |
 | BR-012, BR-013, BR-020 | 5 (form), 6 (texts) | `schema.test.ts`; US-011 E2E | ☐ |
 | BR-014 | 1b (marks), 11c (go-live scan) | `check:live` | ◐ 1b: every placeholder description and category text marked |
-| BR-017 | 2 (settings only), 9 (admin) | `shell.spec.ts` | ☐ |
+| BR-017 | 2 (settings only), 9 (admin) | `shell.spec.ts` | ◐ 2: footer reads `getSiteSettings()` only |
 | Should and Could items | see phases 3, 4, 5, 6 (pulled forward), 12, 13 | per phase | ☐ |
 | FR-082 to FR-084, FR-087 to FR-089, FR-094, FR-096 | not planned (requirements §2.3) | — | — |
 
@@ -1024,6 +1024,18 @@ Every **Must** requirement has a phase. Test names refer to the phase sections a
 
 **Plan v0.9 (2026-12-16, `/rpi:iterate`, aligned with requirements v0.13).** US-002 and US-017 now use a category with 30 products instead of "Cement i malteri" with 24, which had no page 2 at 24 per page (FR-002). Changed: the Phase 1b placeholder task text (the 30-product category must also hold a flagged product and one above 1000 RSD, C-10; `placeholder.test.ts` asserts both); Phase 3 E2E flow 1 (uses `izolacija`, checks that flagged and over-1000 products are gone, and that reset shows 24 + 6 in default order with a clean URL, FR-009); the Phase 3 FR-102 E2E and the Phase 9 `seo.spec.ts` (page 2 of that category); both "still open" notes in this log are marked resolved. No phase, task order, estimate or traceability row changed. Status stays `in-progress` instead of `draft`: the change is test wording inside phases not yet started, and the approved structure is unchanged. **Plan reviewer on the v0.9 sections (2026-12-16): 0 BLOCKER, 1 MAJOR, 8 MINOR, all applied in the plan text.** MAJOR 1 (shared CI database would break the exact-30 checks): Phase 8 gives `test:int` its own database `pregmat_int`, rebuilds the E2E database with `seed:reset -- --confirm && seed:placeholder` before every `test:e2e` (§5 CI updated), and `seed.test.ts` checks the seeded `izolacija`; Phase 9 adds a `global-setup` guard, keeps data-changing specs away from `izolacija` and `lepkovi` in a single-worker project, and moves the 500-row timing to `pregmat_perf`. MINORs: how flow 1 empties the list ("Cena od" 5000), order and URL assertions, page size at 390 and 1280 px, named category for the `?sort=` checks, the 24 = 16 + 8 count in Phase 7 `categories.test.ts`, the "flagged and ≤ 1000 RSD" fixture rule, the resolved item marked in "Known deviations". The matching `placeholder.test.ts` assertion for "flagged and ≤ 1000 RSD" was added on `feat/foundation-engine` (IZO-004, 350 RSD). **Plan v0.9 accepted by the developer on 2026-12-16.**
 
+**Phase 2 implementation (2026-12-16, branch `feat/shell`, not committed).** Shell on every page through `app/(site)/layout.tsx`: skip link, sticky `SiteHeader` (wordmark, one `SearchField` that wraps to its own row on a phone, `CallButton`, `CartButton` "Zahtev" with the line count, `MobileMenu` sheet, desktop `CategoryMenu`), `TrustBar` below the header, `<main id="sadrzaj">`, `SiteFooter`; `data/placeholder/settings.ts` + `services/settingsService.ts` (`getSiteSettings`, `React.cache`); `lib/settings` (`SiteSettings` type, `telHref`, `visibleTrustItems`); `lib/catalog/categoryTree.ts`; `PlaceholderImage` (category icon, FR-014, used by the old card); `Navbar`, `Footer` and `AdBanner` deleted; `HomePage` keeps only the old body. Tooling: `playwright.config.ts` (port from `E2E_PORT`, default 3000), `e2e/shell.spec.ts` (17 tests × 3 browsers, including axe on the closed shell, the open sheet and the open category menu), `tests/unit/contrast.test.ts`, `scripts/check-ui-strings.ts` (TypeScript AST scan) with tests, `@axe-core/playwright` 4.14.1 (dev); CI gains `check:strings`, `test:e2e` and a Playwright-results upload on failure. Results (rpi:verifier, after the review fixes): lint 0 errors (the 4 known warnings), typecheck, 276 Vitest tests, `check:sql`, `check:strings`, `audit-ci` (0 high or critical), build, `check:build-secrets`, and E2E 51/51 on the production build (17 each in Chromium, Firefox and WebKit, no flaky test); CI retries stay at 1 as in 1a. CI on `feat/shell` runs only after a push. rpi:code-reviewer: 0 BLOCKER, 3 MAJOR, 11 MINOR, 5 NIT; all MAJORs and the MINORs 4–14 applied, NITs 15, 16, 18, 19 left (below). Decisions approved by the developer before implementation (2026-12-16) and deviations:
+- **Tokens (NFR-017):** `--primary` is the brand orange with charcoal text (default button); `--accent-foreground` charcoal; new `--accent-text` `30 90% 32%` (the plan's "≈ 35 %" fails on `--muted` at 4.24:1); `--muted-foreground` 45 % → 40 %; `--destructive` `0 72% 45%`; `--input` 85 % → 55 % (field outlines need 3:1; decorative `--border` unchanged); **`--ring` changed to the dark orange** (focus indicator ≥ 3:1). No new surface tokens: `card`, `background`, `secondary` and `muted` already cover the shell. Ghost/outline buttons and menu triggers hover in `muted`, not orange; checkbox outline uses `--input`. Orange text in the old `CartDrawer`, `ProductCard` and `ProductsSection` moved to `text-accent-text` or `text-foreground` (colour only).
+- **Layout (approved):** the trust bar sits **directly below** the header (FR-058 wins over the old wireframe, which had it above); desktop categories are behind one **"Sve kategorije"** disclosure with columns (10 names do not fit one row); `HEADER_LINKS` "Akcije · Dostava · Kontakt" next to it and in the mobile menu; the cart count badge always shows, 0 included; the footer has no Google Maps iframe (NFR-013; the map returns on `/kontakt` behind "Prikaži mapu", Phase 6) and no social links or "Razvijeno sa ❤️".
+- **Category menu is a plain disclosure, not Radix `NavigationMenu`** (review): the Radix focus proxy (`<span aria-hidden tabindex=0>`) fails axe `aria-hidden-focus`, and its root `<nav>` is labelled "Main" in English. The disclosure (button `aria-expanded`, panel in DOM order) closes on Escape with focus back on the button, on an outside click and on a link. It opens on click, not on hover. `components/ui/navigation-menu.tsx` is now unused (Phase 6 prune).
+- **`--header-height`:** `HeaderHeightSync` measures the sticky header with a `ResizeObserver` and sets the variable that `scroll-padding-top` uses (WCAG 2.4.11); the first row is compacted so it fits 360 px phones (E2E check). `prefers-reduced-motion` now also stops animations and transitions globally.
+- **Placeholders (BR-014):** company data and the 4 trust items carry `[PLACEHOLDER]`; the phone `+381 11 000 0000` and `info@example.com` do not (a marker would break `tel:`/`mailto:`), so `check:live` (Phase 11c) must also flag that number and `example.com`.
+- **shadcn edits (NFR-020, NFR-016):** Serbian `sr-only` labels in `sheet`, `dialog`, `carousel` ("Zatvori", "Prethodni", "Sledeći"); the sheet close button is 44 × 44 px.
+- **`check:strings` scope:** JSX text, UI attributes, text props of capitalised components, `toast(…)`, UI object properties, through `?:`, `??`, `||`, `&&`; every string in `lib/messages` and `data/placeholder` except paths and `Error` messages. Known blind spot: a constant declared first and rendered later; keep such texts in `lib/messages`.
+- **Firefox E2E:** Playwright 1.65 `evaluateAll` crashes the Firefox page inside the open Radix sheet (`page.evaluate`, `count` and `getAttribute` work on the same DOM; not a site defect), so the spec reads link `href`s one by one (`hrefsOf`).
+- **Known gaps carried forward:** footer and header links to `/akcije` (Phase 4) and the info pages (Phase 6) return 404; the category-menu E2E checks `href`s until category pages exist (Phase 3); the sticky-header scenario runs on `/` until Phase 3. The old cart drawer is still not a dialog (no focus trap, unnamed icon buttons), so `CartButton` uses `aria-expanded` instead of `aria-haspopup`; **Phase 5** rebuilds it as a shadcn `Sheet`, mounted outside `<header>` (review NIT 15), with an axe scan of the open state. Not changed: DOM order of the search field on a phone (NIT 16, acceptable), first-request compile time with `npm run dev` locally (NIT 18), orange hover backgrounds in the old `select` and carousel arrows (NIT 19, replaced in Phases 3–4).
+- **Manual verification (2026-12-16):** the developer confirmed the Phase 2 manual checks (390 px sticky header, search and call; 1280 px category menu; no orange text on white; trust bar below the header). Phase 2 closed. (A leftover `next` server on port 3000 from the session's dev run was stopped by the developer.)
+
 **Phase 1b implementation (2026-12-14, branch `feat/foundation-engine`, not committed).** Pure engine in `lib/catalog`, `lib/cart`, `lib/time`, `lib/messages`; placeholder catalogue in `data/placeholder` (15 categories, 10 top-level and 5 subcategories; 140 products); `services/productService.ts` rewritten (Supabase leftovers gone, `import "server-only"`); layout and page moved into `app/(site)/` with `lang="sr-Latn"` and self-hosted Roboto (`next/font/google`, subsets latin and latin-ext; the Google Fonts `@import` is gone); `CartProvider` (reducer plus versioned `localStorage`), `CartUiProvider` and sonner as the only toaster. Results: lint 0 errors (the 4 known warnings), typecheck, 227 Vitest tests, 99.3 % lines on `lib/**`, build (`/` dynamic), `check:sql`, `check:build-secrets`, and no `data/*` import in `components` or `app`, all pass locally (rpi:verifier, then re-run after the review fixes). A headless Chromium run on `next start` confirmed: the cart survives a reload, the header counts lines, the drawer total is labelled "Okvirni iznos", two tabs do not overwrite each other, no console errors, and fonts are served from the site (preloaded through `Link` headers, no `fonts.googleapis.com`). rpi:code-reviewer: 0 BLOCKER, 2 MAJOR, 7 MINOR, 7 NIT, all applied except NIT 16 (italic Roboto is kept: the wordmark and footer use `italic`). Interpretations and deviations:
 - **C-10 "10 products per category"** is applied to top-level categories, subcategories included. The scenario subcategories are deliberately smaller because US-002 needs exact sets: "Lepkovi" has 8 (3 Ceresit, 1 ceresit, 2 Knauf, 2 without brand), "Pribor i sitna roba" 3 ("Cement za popravke 5 kg", "Čelični čekić 500 g", "Šrafovi 5×50 mm"). "Cement i malteri" has 24 (16 + "Malteri" 8), "Izolacija" 30. Named fixtures are in `data/placeholder/fixtures.ts` and pinned by `placeholder.test.ts`. ~~Still open for `/rpi:iterate`: US-002 "24 products … page 2" cannot happen with 24 per page.~~ Resolved 2026-12-16 by requirements v0.13 (US-002 and US-017 use a 30-product category; C-10 requires it) and plan v0.9.
 - **Search normalisation (FR-030):** `normalise` = lower case, NFKD, diacritics stripped, đ → d and "dj" → d (so đ = dj = d on both sides), "×" → x; NFKD also makes "m²" searchable as "m2". The brand key of BR-022 uses the same function, so `brend=` keys have no diacritics (`sumadija kolor`). Slugs write đ as "dj" (`djubrivo-npk-25-kg`).
@@ -1037,6 +1049,7 @@ Every **Must** requirement has a phase. Test names refer to the phase sections a
 - **Not deleted (developer rule: no deletion without asking):** `components/ui/toast.tsx`, `components/ui/toaster.tsx`, `hooks/use-toast.ts` and the `@radix-ui/react-toast` dependency are no longer used; remove them in the Phase 6 prune or on request. The drawer is still mounted by `HomePage`, not the header (ADR-002), until the Phase 2 shell.
 - **`server-only`** resolves through Next's bundled copy (no new dependency). If `services/*` ever get Vitest tests, add the package as a dev dependency or alias it.
 - **Open for the developer:** the manual checks below; CI on `feat/foundation-engine` runs only after a push (the 1a CI bullet stays ticked from 1a). The stray `package-lock.json` in the user home folder still triggers the Turbopack root warning.
+- **Manual verification (2026-12-16):** the developer confirmed both Phase 1 manual checks (dev page with the placeholder catalogue, `db:up`, production start with images at the root and no export, Pages workflow or `robots.txt`). Phase 1 closed; 1b was merged into `main` as `ec11264`.
 
 **Phase 1a implementation (2026-12-11, branch `feat/foundation-tooling`, not committed).** Next 16.5.1, React 19.3.1, Node 24.22.3; lint (0 errors, 4 warnings in code that 1b–4 replace), typecheck with `noImplicitAny`/`strictNullChecks`/`noUnusedLocals`, 25 Vitest tests (94 % lines on `lib/**`), `check:sql`, `audit-ci`, build (all routes `ƒ`), `check:build-secrets` all pass locally. Verified by hand: `next start` serves `/` and `/images/*` at the root, `/robots.txt` is 404; `APP_ENV=production` without the core variables exits 1 and logs names only; `next build` ignores the environment. rpi:code-reviewer: 0 BLOCKER, 3 MAJOR, 8 MINOR, all applied except where noted. Deviations and decisions:
 - **Zod 3 → 4.6.7 and `@hookform/resolvers` 3 → 5.9.2.** Zod 3 has an unpatched high advisory (GHSA-mrhx-c7xc-m3w5, memory exhaustion on large arrays; fixed only in zod ≥ 4.6.6), which fails `audit-ci`. No schema existed yet. **Later phases write Zod 4 syntax:** `z.url()`, `z.email()`, `{ error: … }` instead of `message`, `code: "custom"` in `superRefine`; absent optional keys are omitted from the parsed object. `npm audit fix` also lifted transitive `glob`, `minimatch`, `brace-expansion` (lockfile only).

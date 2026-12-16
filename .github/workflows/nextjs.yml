@@ -62,6 +62,9 @@ jobs:
       - name: No string-built SQL (NFR-036)
         run: npm run check:sql
 
+      - name: Serbian UI texts, no "korpa" (NFR-020)
+        run: npm run check:strings
+
       - name: Restore Next.js build cache
         uses: actions/cache@v6
         with:
@@ -76,7 +79,7 @@ jobs:
       - name: No secrets in the build output (NFR-012)
         run: npm run check:build-secrets
 
-      # Playwright browsers for the E2E job that starts in Phase 2 (NFR-019: Chromium, Firefox, WebKit).
+      # Playwright browsers for the E2E step (NFR-019: Chromium, Firefox, WebKit).
       - name: Playwright version
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
@@ -95,3 +98,17 @@ jobs:
       - name: Install Playwright system dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium firefox webkit
+
+      # Playwright starts `npm run start` on the build above (playwright.config.ts, CI branch).
+      - name: E2E tests (Chromium, Firefox, WebKit)
+        run: npm run test:e2e
+
+      # Traces of retried tests (trace: on-first-retry), so a CI-only failure can be diagnosed.
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -38,6 +38,7 @@ function parsePriceInput(text: string): number | null {
 // Temporary client-side list over the pure engine; Phase 3 moves lists to server pages with URL state.
 const ProductsSection = ({ categories, products, selectedCategory }: ProductsSectionProps) => {
   const topLevelCategories = categories.filter((category) => category.parentId === null);
+  const iconByCategoryId = new Map(categories.map((category) => [category.id, category.icon]));
   const [activeCategory, setActiveCategory] = useState<CategoryId>(
     selectedCategory ?? topLevelCategories[0]?.id ?? ""
   );
@@ -211,7 +212,7 @@ const ProductsSection = ({ categories, products, selectedCategory }: ProductsSec
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
               {paginatedProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard key={product.id} product={product} categoryIcon={iconByCategoryId.get(product.categoryId)} />
               ))}
             </div>
 
@@ -263,7 +264,7 @@ const ProductsSection = ({ categories, products, selectedCategory }: ProductsSec
                 setMinPrice("");
                 setMaxPrice("");
               }}
-              className="mt-4 text-accent hover:underline"
+              className="mt-4 text-accent-text hover:underline"
             >
               Resetuj filtere
             </button>

@@ -165,7 +165,7 @@ const CartDrawer = ({ isOpen, onClose }: CartDrawerProps) => {
                     <h4 className="font-medium text-sm line-clamp-1">
                       {line.product.name}
                     </h4>
-                    <p className="text-accent font-bold text-sm">
+                    <p className="text-accent-text font-bold text-sm">
                       {formatPrice(line.product.price)} / {line.product.unit}
                     </p>
                     <div className="flex items-center gap-2 mt-2">
@@ -207,7 +207,7 @@ const CartDrawer = ({ isOpen, onClose }: CartDrawerProps) => {
           <div className="border-t border-border p-4 space-y-4">
             <div className="flex justify-between items-center text-lg font-bold">
               <span>{estimatedTotal}:</span>
-              <span className="text-accent">
+              <span className="text-accent-text">
                 {formatPrice(total)}
               </span>
             </div>

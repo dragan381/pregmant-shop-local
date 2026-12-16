@@ -1,20 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Minus, ShoppingCart, Package } from "lucide-react";
+import { Plus, Minus, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { useCart } from "@/context/CartContext";
 import { formatPrice, formatQuantity } from "@/lib/catalog/format";
 import { isOnPromotion } from "@/lib/catalog/promotion";
-import type { CatalogProduct } from "@/lib/catalog/types";
+import PlaceholderImage from "@/components/product/PlaceholderImage";
+import type { CatalogProduct, CategoryIcon } from "@/lib/catalog/types";
 import { invalidQuantity, outOfStock, tooManyCartLines } from "@/lib/messages/sr";
 
 interface ProductCardProps {
   product: CatalogProduct;
+  /** Icon of the product's category for the no-photo placeholder (FR-014). */
+  categoryIcon?: CategoryIcon;
 }
 
 // Old Lovable card, kept working on the new data until Phase 3 replaces it with ProductItem.
-const ProductCard = ({ product }: ProductCardProps) => {
+const ProductCard = ({ product, categoryIcon }: ProductCardProps) => {
   const [quantity, setQuantity] = useState(1);
   const [showDetails, setShowDetails] = useState(false);
   const { addItem } = useCart();
@@ -42,10 +45,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
             className="w-full h-full object-cover"
           />
         ) : (
-          // Neutral placeholder for products without a photo (FR-014); Phase 2 adds the category icon.
-          <div className="w-full h-full bg-muted flex items-center justify-center" role="img" aria-label={product.name}>
-            <Package className="w-12 h-12 text-muted-foreground" aria-hidden="true" />
-          </div>
+          <PlaceholderImage label={product.name} icon={categoryIcon} />
         )}
         {isOnPromotion(product) && (
           <span className="absolute top-2 right-2 bg-accent text-accent-foreground text-xs px-2 py-1 rounded font-medium">
@@ -58,7 +58,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
         <h3 className="font-bold text-foreground mb-1 line-clamp-2">
           {product.name}
         </h3>
-        <p className="text-lg font-bold text-accent mb-2">
+        <p className="text-lg font-bold text-foreground mb-2">
           {formatPrice(product.price)} / {product.unit}
         </p>
 
@@ -70,7 +70,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
         <button
           onClick={() => setShowDetails(!showDetails)}
-          className="text-sm text-accent hover:underline mb-3 text-left"
+          className="text-sm text-accent-text hover:underline mb-3 text-left"
         >
           {showDetails ? "Sakrij detalje" : "Pogledaj više"}
         </button>

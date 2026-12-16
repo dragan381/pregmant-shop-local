@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { Roboto } from "next/font/google";
 import SiteProviders from "@/components/SiteProviders";
+import SiteFooter from "@/components/layout/SiteFooter";
+import SiteHeader from "@/components/layout/SiteHeader";
+import TrustBar from "@/components/layout/TrustBar";
+import { getSiteSettings } from "@/services/settingsService";
 import "@/styles/globals.css";
 
 // Every page renders per request (ADR-004); a nonce CSP (Phase 7.3) breaks prerendered pages (spike S9).
@@ -15,12 +19,29 @@ const roboto = Roboto({
   variable: "--font-roboto",
 });
 
-/** Root layout of the shop (ADR-002); the Payload admin gets its own root layout in Phase 7. */
-export default function SiteLayout({ children }: { children: ReactNode }) {
+/**
+ * Root layout of the shop (ADR-002); the Payload admin gets its own root layout in Phase 7.
+ * Every page shares the shell: sticky header, trust bar, page content and footer.
+ */
+export default async function SiteLayout({ children }: { children: ReactNode }) {
+  const settings = await getSiteSettings();
   return (
     <html lang="sr-Latn" className={roboto.variable}>
       <body suppressHydrationWarning>
-        <SiteProviders>{children}</SiteProviders>
+        <SiteProviders>
+          <a
+            href="#sadrzaj"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-3 focus:text-foreground focus:ring-2 focus:ring-ring"
+          >
+            Preskoči na sadržaj
+          </a>
+          <SiteHeader />
+          <TrustBar items={settings.trustBar} />
+          <main id="sadrzaj" tabIndex={-1} className="focus:outline-none">
+            {children}
+          </main>
+          <SiteFooter />
+        </SiteProviders>
       </body>
     </html>
   );

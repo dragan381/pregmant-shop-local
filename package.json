@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
     "check:sql": "node scripts/check-raw-sql.ts",
+    "check:strings": "node scripts/check-ui-strings.ts",
     "check:build-secrets": "node scripts/check-build-secrets.ts",
     "db:up": "docker compose -f docker-compose.dev.yml up -d",
     "db:down": "docker compose -f docker-compose.dev.yml down"
@@ -46,6 +48,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.65.2",
     "@tailwindcss/typography": "^0.5.16",
     "@types/node": "^24.19.5",

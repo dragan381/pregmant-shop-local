@@ -3,6 +3,8 @@
 @tailwind utilities;
 
 @layer base {
+  /* Light theme (the priority). Every text/background pair used by the UI is checked for WCAG 2.2 AA
+     contrast in tests/unit/contrast.test.ts (NFR-017); add a pair there when you add a combination. */
   :root {
     --background: 0 0% 96%;
     --foreground: 0 0% 15%;
@@ -13,24 +15,29 @@
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 15%;
 
-    --primary: 0 0% 25%;
-    --primary-foreground: 0 0% 98%;
+    /* Primary action: orange with dark text (orange is only about 2.4:1 against white text). */
+    --primary: 35 90% 50%;
+    --primary-foreground: 0 0% 15%;
 
     --secondary: 0 0% 90%;
     --secondary-foreground: 0 0% 20%;
 
     --muted: 0 0% 92%;
-    --muted-foreground: 0 0% 45%;
+    --muted-foreground: 0 0% 40%;
 
+    /* Brand orange for badges, small highlights and the active state; never for large areas. */
     --accent: 35 90% 50%;
-    --accent-foreground: 0 0% 100%;
+    --accent-foreground: 0 0% 15%;
+    /* Orange text or links on light surfaces: the brand orange itself is unreadable as text. */
+    --accent-text: 30 90% 32%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
 
+    /* --border is decorative (dividers, card edges); --input outlines form fields and needs 3:1. */
     --border: 0 0% 85%;
-    --input: 0 0% 85%;
-    --ring: 35 90% 50%;
+    --input: 0 0% 55%;
+    --ring: 30 90% 32%;
 
     --radius: 0.5rem;
 
@@ -53,6 +60,10 @@
     --sidebar-accent-foreground: 0 0% 10%;
     --sidebar-border: 0 0% 91%;
     --sidebar-ring: 35 90% 50%;
+
+    /* Height of the sticky header, so anchors and focused fields are not hidden under it. A first-paint
+       default; HeaderHeightSync replaces it with the measured height. */
+    --header-height: 7.25rem;
   }
 
   .dark {
@@ -65,7 +76,7 @@
     --popover: 0 0% 15%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 0 0% 98%;
+    --primary: 35 90% 50%;
     --primary-foreground: 0 0% 15%;
 
     --secondary: 0 0% 20%;
@@ -75,7 +86,8 @@
     --muted-foreground: 0 0% 65%;
 
     --accent: 35 90% 50%;
-    --accent-foreground: 0 0% 100%;
+    --accent-foreground: 0 0% 15%;
+    --accent-text: 35 90% 60%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
@@ -97,6 +109,23 @@
 
   html {
     scroll-behavior: smooth;
+    /* The sticky header must not cover a focused element or an anchor target. */
+    scroll-padding-top: var(--header-height);
+  }
+
+  /* Respect reduced motion everywhere: sheet and drawer slides, menu zoom, smooth scrolling. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
@@ -118,7 +147,7 @@
   }
 
   .btn-accent {
-    @apply bg-accent text-accent-foreground hover:bg-accent/90 font-medium px-6 py-3 rounded-md transition-all duration-200;
+    @apply bg-accent text-accent-foreground hover:bg-accent/90 font-medium px-6 py-3 rounded-md transition-colors duration-200;
   }
 }
 
