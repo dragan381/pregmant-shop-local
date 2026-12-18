@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Roboto } from "next/font/google";
 import SiteProviders from "@/components/SiteProviders";
 import SiteFooter from "@/components/layout/SiteFooter";
 import SiteHeader from "@/components/layout/SiteHeader";
 import TrustBar from "@/components/layout/TrustBar";
+import { getServerEnv } from "@/lib/env";
 import { getSiteSettings } from "@/services/settingsService";
 import "@/styles/globals.css";
 
@@ -18,6 +20,17 @@ const roboto = Roboto({
   display: "swap",
   variable: "--font-roboto",
 });
+
+/**
+ * `metadataBase` turns the relative canonical links of the pages into absolute ones (FR-102);
+ * every page title ends in "| PREGMAT".
+ */
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: new URL(getServerEnv().SITE_URL ?? "http://localhost:3000"),
+    title: { default: "PREGMAT", template: "%s | PREGMAT" },
+  };
+}
 
 /**
  * Root layout of the shop (ADR-002); the Payload admin gets its own root layout in Phase 7.

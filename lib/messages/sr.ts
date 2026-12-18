@@ -19,6 +19,31 @@ export const resetFilters = "Resetuj filtere";
 export const queryTooShort = "Unesite najmanje 2 znaka";
 export const searchNotFound = "Niste našli? Pozovite nas";
 
+/**
+ * Serbian noun form after a number: 1, 21, 101 → `one`; 2–4, 22–24 → `few`; 0, 5–20, 25 → `many`.
+ * The teens 11–14 take `many`.
+ */
+export function pluralSr(count: number, one: string, few: string, many: string): string {
+  const lastTwo = Math.abs(count) % 100;
+  const last = lastTwo % 10;
+  if (lastTwo >= 11 && lastTwo <= 14) return many;
+  if (last === 1) return one;
+  if (last >= 2 && last <= 4) return few;
+  return many;
+}
+
+/** "1 proizvod", "3 proizvoda", "30 proizvoda" (FR-001). */
+export const productCount = (count: number): string =>
+  `${count} ${pluralSr(count, "proizvod", "proizvoda", "proizvoda")}`;
+
+/** Titles of list pages after the first (FR-102): "Izolacija – strana 2". */
+export const pagedTitle = (title: string, page: number): string => (page > 1 ? `${title} – strana ${page}` : title);
+
+export const searchTitle = (query: string): string => (query === "" ? "Pretraga" : `Pretraga: ${query}`);
+
+// Adding to the request (FR-019)
+export const addedToRequest = "Dodato u zahtev";
+
 // Availability (BR-003, FR-017)
 export const outOfStock = "Nema na stanju";
 export const callForAvailability = "Pozovite za dostupnost";

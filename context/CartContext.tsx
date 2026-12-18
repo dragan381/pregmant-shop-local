@@ -6,7 +6,7 @@ import { cartCount, cartReducer, checkAdd, EMPTY_CART, type AddCheck } from "@/l
 import { loadCart, saveCart, STORAGE_KEY } from "@/lib/cart/cartStorage";
 import { priceLines } from "@/lib/cart/priceLines";
 import { toCartSnapshot } from "@/lib/cart/snapshot";
-import type { CartLine } from "@/lib/cart/types";
+import type { CartLine, CartProductSnapshot } from "@/lib/cart/types";
 
 interface CartContextValue {
   lines: CartLine[];
@@ -18,6 +18,8 @@ interface CartContextValue {
   isHydrated: boolean;
   /** Returns why an add was refused, so the caller can show the Serbian message. */
   addItem: (product: CatalogProduct, quantity: number) => AddCheck;
+  /** Same as `addItem`, from a snapshot built on the server, so lists do not ship whole products. */
+  addLine: (productId: ProductId, snapshot: CartProductSnapshot, quantity: number) => AddCheck;
   setQuantity: (productId: ProductId, quantity: number) => void;
   removeItem: (productId: ProductId) => void;
   clear: () => void;
@@ -60,13 +62,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     saveCart(window.localStorage, state.lines, Date.now());
   }, [isHydrated, state.lines]);
 
-  const addItem = useCallback((product: CatalogProduct, quantity: number): AddCheck => {
-    const check = checkAdd(stateRef.current, product.id, quantity);
+  const addLine = useCallback((productId: ProductId, snapshot: CartProductSnapshot, quantity: number): AddCheck => {
+    const check = checkAdd(stateRef.current, productId, quantity);
     if (check === "ok") {
-      dispatch({ type: "add", productId: product.id, product: toCartSnapshot(product), quantity });
+      dispatch({ type: "add", productId, product: snapshot, quantity });
     }
     return check;
   }, []);
+  const addItem = useCallback(
+    (product: CatalogProduct, quantity: number): AddCheck => addLine(product.id, toCartSnapshot(product), quantity),
+    [addLine],
+  );
   const setQuantity = useCallback(
     (productId: ProductId, quantity: number) => dispatch({ type: "setQuantity", productId, quantity }),
     [],
@@ -81,11 +87,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       total: priceLines(state.lines.map((line) => ({ unitPrice: line.product.price, quantity: line.quantity }))).total,
       isHydrated,
       addItem,
+      addLine,
       setQuantity,
       removeItem,
       clear,
     }),
-    [state, isHydrated, addItem, setQuantity, removeItem, clear],
+    [state, isHydrated, addItem, addLine, setQuantity, removeItem, clear],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

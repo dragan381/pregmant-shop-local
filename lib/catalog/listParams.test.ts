@@ -3,7 +3,9 @@ import {
   changeListParams,
   DEFAULT_LIST_PARAMS,
   hasFiltersOrSort,
+  listUrl,
   MAX_BRANDS,
+  MAX_QUERY_CHARS,
   parseListParams,
   resetListParams,
   serialiseListParams,
@@ -57,6 +59,10 @@ describe("parseListParams (FR-003)", () => {
 
   it("cuts q at 100 characters and trims it", () => {
     expect(parse(`q=${"a".repeat(250)}`).q).toHaveLength(100);
+    // 99 letters and an emoji: the emoji (two UTF-16 units) stays whole.
+    const withEmoji = parse(`q=${"a".repeat(99)}${encodeURIComponent("🧱🧱")}`).q;
+    expect(Array.from(withEmoji)).toHaveLength(100);
+    expect(withEmoji.endsWith("🧱")).toBe(true);
     expect(parse("q=%20%20lepak%20%20").q).toBe("lepak");
   });
 
@@ -72,6 +78,37 @@ describe("parseListParams (FR-003)", () => {
       brands: ["ceresit", "knauf"],
       q: "",
     });
+  });
+});
+
+describe("injection strings (NFR-036)", () => {
+  const attacks = ["' OR 1=1 --", "%", "%25", "<script>alert(1)</script>", "x".repeat(10_000), "1; DROP TABLE products"];
+
+  it.each(attacks)("never lets %s into a numeric, sort or flag value", (attack) => {
+    const value = encodeURIComponent(attack);
+    const parsed = parse(`strana=${value}&sort=${value}&dostupno=${value}&cenaOd=${value}&cenaDo=${value}`);
+    expect(parsed).toEqual(DEFAULT_LIST_PARAMS);
+  });
+
+  it.each(attacks)("keeps %s in q only as bounded plain text", (attack) => {
+    const q = parse(`q=${encodeURIComponent(attack)}`).q;
+    expect(typeof q).toBe("string");
+    expect(q.length).toBeLessThanOrEqual(MAX_QUERY_CHARS);
+    expect(attack.trim().startsWith(q)).toBe(true);
+  });
+
+  it("bounds brand keys taken from a 10,000-character value", () => {
+    const brands = parse(`brend=${"a,".repeat(5_000)}${"b".repeat(10_000)}`).brands;
+    expect(brands.length).toBeLessThanOrEqual(MAX_BRANDS);
+    expect(brands.every((key) => key.length <= 100)).toBe(true);
+  });
+
+  it("accepts only digits for strana and prices, never expressions or exponents", () => {
+    expect(parse("strana=1e3").page).toBe(1);
+    expect(parse("strana=0x10").page).toBe(1);
+    expect(parse("cenaDo=1e3").priceTo).toBeNull();
+    expect(parse("cenaDo=%201000").priceTo).toBe(1000);
+    expect(parse("cenaDo=1000.5").priceTo).toBeNull();
   });
 });
 
@@ -101,6 +138,14 @@ describe("serialiseListParams", () => {
     const params = { ...DEFAULT_LIST_PARAMS, q: "lepak" };
     expect(serialiseListParams(params)).toBe("");
     expect(serialiseListParams(params, { keepQuery: true })).toBe("q=lepak");
+  });
+});
+
+describe("listUrl", () => {
+  it("adds the query only when there is one", () => {
+    expect(listUrl("/kategorije/izolacija", DEFAULT_LIST_PARAMS)).toBe("/kategorije/izolacija");
+    expect(listUrl("/kategorije/izolacija", { ...DEFAULT_LIST_PARAMS, page: 2 })).toBe("/kategorije/izolacija?strana=2");
+    expect(listUrl("/pretraga", { ...DEFAULT_LIST_PARAMS, q: "lepak" }, { keepQuery: true })).toBe("/pretraga?q=lepak");
   });
 });
 

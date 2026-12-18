@@ -6,7 +6,7 @@ import { useCartUi } from "@/context/CartUiContext";
 
 /** Header cart control (FR-037): visible label "Zahtev" and the number of lines, opens the drawer. */
 export default function CartButton() {
-  const { count } = useCart();
+  const { count, isHydrated } = useCart();
   const { open, isOpen } = useCartUi();
   return (
     <button
@@ -20,6 +20,8 @@ export default function CartButton() {
       <span>Zahtev</span>
       <span
         data-testid="cart-count"
+        // Set once React runs and the stored cart is read; E2E waits for it before typing.
+        data-hydrated={isHydrated ? "true" : undefined}
         className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold tabular-nums text-accent-foreground"
       >
         <span className="sr-only">, broj proizvoda: </span>

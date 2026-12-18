@@ -64,7 +64,8 @@ export function parseListParams(raw: RawSearchParams): ListParams {
     priceFrom: parseWholeNumber(firstValue(raw, "cenaOd"), 0, MAX_PRICE),
     priceTo: parseWholeNumber(firstValue(raw, "cenaDo"), 0, MAX_PRICE),
     brands: parseBrands(raw),
-    q: firstValue(raw, "q").slice(0, MAX_QUERY_CHARS).trim(),
+    // Cut by code points, so an emoji at the limit is not split into half a character.
+    q: Array.from(firstValue(raw, "q")).slice(0, MAX_QUERY_CHARS).join("").trim(),
   };
 }
 
@@ -84,6 +85,12 @@ export function serialiseListParams(params: ListParams, options: { keepQuery?: b
   if (params.page > 1) search.set("strana", String(params.page));
   // URLSearchParams encodes "," as %2C; the FR-003 format is a plain comma.
   return search.toString().replace(/%2C/g, ",");
+}
+
+/** The URL of a list page: `basePath` plus the query of `serialiseListParams`, if any. */
+export function listUrl(basePath: string, params: ListParams, options: { keepQuery?: boolean } = {}): string {
+  const query = serialiseListParams(params, options);
+  return query === "" ? basePath : `${basePath}?${query}`;
 }
 
 /** Any change of a filter or of the sort order returns to page 1 (FR-004). */

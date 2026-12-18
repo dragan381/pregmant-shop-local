@@ -40,7 +40,8 @@ test.describe("on a 390 px phone", () => {
   test.use({ viewport: PHONE_VIEWPORT });
 
   test("the header with search, call and cart stays visible after scrolling to the bottom", async ({ page }) => {
-    await page.goto("/");
+    // A full category page is the longest page of the shop (Phase 3).
+    await page.goto("/kategorije/izolacija");
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(page.locator("footer")).toBeInViewport();
     await expect(header(page).getByRole("link", { name: "PREGMAT" })).toBeInViewport();
@@ -167,6 +168,17 @@ test.describe("on a 360 px phone", () => {
   });
 });
 
+test("every category link of the menus opens a category page with its name as h1 (FR-001)", async ({ request }) => {
+  const decode = (html: string) =>
+    html.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'");
+  for (const category of placeholderCategories) {
+    const response = await request.get(`/kategorije/${category.slug}`);
+    expect(response.status(), category.slug).toBe(200);
+    const h1 = /<h1[^>]*>([^<]*)<\/h1>/.exec(await response.text());
+    expect(h1 && decode(h1[1]), category.slug).toBe(category.name);
+  }
+});
+
 test.describe("on a 1280 px desktop", () => {
   test.use({ viewport: DESKTOP_VIEWPORT });
 
@@ -181,6 +193,15 @@ test.describe("on a 1280 px desktop", () => {
     await page.keyboard.press("Escape");
     await expect(menuLinks.first()).toBeHidden();
     await expect(header(page).getByRole("button", { name: "Sve kategorije" })).toBeFocused();
+  });
+
+  test("a category menu link opens its category page", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("cart-count")).toHaveAttribute("data-hydrated", "true");
+    await header(page).getByRole("button", { name: "Sve kategorije" }).click();
+    await header(page).getByRole("link", { name: "Izolacija", exact: true }).click();
+    await expect(page).toHaveURL(/\/kategorije\/izolacija$/, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Izolacija");
   });
 
   test("the phone number is visible next to the call icon", async ({ page }) => {
