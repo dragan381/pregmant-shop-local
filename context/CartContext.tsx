@@ -1,11 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
-import type { CatalogProduct, ProductId } from "@/lib/catalog/types";
+import type { ProductId } from "@/lib/catalog/types";
 import { cartCount, cartReducer, checkAdd, EMPTY_CART, type AddCheck } from "@/lib/cart/cartReducer";
 import { loadCart, saveCart, STORAGE_KEY } from "@/lib/cart/cartStorage";
 import { priceLines } from "@/lib/cart/priceLines";
-import { toCartSnapshot } from "@/lib/cart/snapshot";
 import type { CartLine, CartProductSnapshot } from "@/lib/cart/types";
 
 interface CartContextValue {
@@ -16,9 +15,10 @@ interface CartContextValue {
   total: number;
   /** False until the stored cart has been read, so the server and first client render agree. */
   isHydrated: boolean;
-  /** Returns why an add was refused, so the caller can show the Serbian message. */
-  addItem: (product: CatalogProduct, quantity: number) => AddCheck;
-  /** Same as `addItem`, from a snapshot built on the server, so lists do not ship whole products. */
+  /**
+   * Adds from a snapshot built on the server, so pages do not ship whole products. Returns why an
+   * add was refused, so the caller can show the Serbian message.
+   */
   addLine: (productId: ProductId, snapshot: CartProductSnapshot, quantity: number) => AddCheck;
   setQuantity: (productId: ProductId, quantity: number) => void;
   removeItem: (productId: ProductId) => void;
@@ -69,10 +69,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     return check;
   }, []);
-  const addItem = useCallback(
-    (product: CatalogProduct, quantity: number): AddCheck => addLine(product.id, toCartSnapshot(product), quantity),
-    [addLine],
-  );
   const setQuantity = useCallback(
     (productId: ProductId, quantity: number) => dispatch({ type: "setQuantity", productId, quantity }),
     [],
@@ -86,13 +82,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       count: cartCount(state),
       total: priceLines(state.lines.map((line) => ({ unitPrice: line.product.price, quantity: line.quantity }))).total,
       isHydrated,
-      addItem,
       addLine,
       setQuantity,
       removeItem,
       clear,
     }),
-    [state, isHydrated, addItem, addLine, setQuantity, removeItem, clear],
+    [state, isHydrated, addLine, setQuantity, removeItem, clear],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

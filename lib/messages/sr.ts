@@ -18,6 +18,7 @@ export const noResults = "Nema proizvoda koji odgovaraju kriterijumima pretrage.
 export const resetFilters = "Resetuj filtere";
 export const queryTooShort = "Unesite najmanje 2 znaka";
 export const searchNotFound = "Niste našli? Pozovite nas";
+export const noPromotions = "Trenutno nema proizvoda na akciji.";
 
 /**
  * Serbian noun form after a number: 1, 21, 101 → `one`; 2–4, 22–24 → `few`; 0, 5–20, 25 → `many`.
@@ -43,6 +44,9 @@ export const searchTitle = (query: string): string => (query === "" ? "Pretraga"
 
 // Adding to the request (FR-019)
 export const addedToRequest = "Dodato u zahtev";
+
+// Prices (FR-022: next to every displayed price on the product page)
+export const priceIncludesVat = "cena sa PDV-om";
 
 // Availability (BR-003, FR-017)
 export const outOfStock = "Nema na stanju";

@@ -14,8 +14,8 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
     <nav aria-label="Putanja" className="mb-3">
       <ol className="flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
         {crumbs.map((crumb, index) => (
-          <li key={`${crumb.label}-${index}`} className="flex items-center gap-1">
-            {index > 0 && <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
+          <li key={`${crumb.label}-${index}`} className="flex min-w-0 max-w-full items-center gap-1">
+            {index > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
             {crumb.href !== undefined ? (
               <Link
                 href={crumb.href}
@@ -24,7 +24,8 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
                 {crumb.label}
               </Link>
             ) : (
-              <span aria-current="page" className="text-foreground">
+              // A long product name stays on one line; the h1 below shows it in full.
+              <span aria-current="page" className="truncate text-foreground">
                 {crumb.label}
               </span>
             )}

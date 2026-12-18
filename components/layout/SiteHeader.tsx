@@ -32,7 +32,7 @@ export default async function SiteHeader() {
           >
             PREGMAT
           </Link>
-          <SearchField className="order-last basis-full md:order-none md:max-w-2xl md:flex-1 md:basis-auto" />
+          <SearchField landmarkLabel="Pretraga sajta" className="order-last basis-full md:order-none md:max-w-2xl md:flex-1 md:basis-auto" />
           <div className="ml-auto flex items-center gap-0.5 sm:gap-1 md:gap-2">
             <CallButton phone={settings.phone} />
             <CartButton />

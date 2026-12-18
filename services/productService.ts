@@ -2,7 +2,7 @@
 import "server-only";
 import { placeholderCategories, placeholderProducts } from "@/data/placeholder";
 import { applyListQuery, compareNames } from "@/lib/catalog/listQuery";
-import { isOnPromotion } from "@/lib/catalog/promotion";
+import { topPromotions } from "@/lib/catalog/promotion";
 import type { CatalogCategory, CatalogProduct, ListQuery, ListResult } from "@/lib/catalog/types";
 
 /**
@@ -37,18 +37,10 @@ export async function getProductBySlug(slug: string): Promise<CatalogProduct | n
   return placeholderProducts.find((product) => product.slug === wanted) ?? null;
 }
 
-/** Products on promotion (BR-009) in name order; `limit` caps the home-page section. */
-export async function getPromotions(limit?: number): Promise<CatalogProduct[]> {
-  const promoted = placeholderProducts
-    .filter(isOnPromotion)
-    .sort((a, b) => compareNames(a.name, b.name));
-  return limit === undefined ? promoted : promoted.slice(0, limit);
-}
-
 /**
- * Every product, for the old single-page home that still filters on the client.
- * @deprecated Temporary: removed with the old home in Phases 3-4, when lists use `listProducts`.
+ * Products on promotion (BR-009), largest discount first (FR-057), at most `limit`: the home
+ * section. The full list with filters is `listProducts({ ..., onSaleOnly: true })` (`/akcije`).
  */
-export async function getAllProducts(): Promise<CatalogProduct[]> {
-  return [...placeholderProducts];
+export async function getPromotions(limit: number): Promise<CatalogProduct[]> {
+  return topPromotions(placeholderProducts, limit);
 }

@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import Breadcrumbs, { type Crumb } from "@/components/layout/Breadcrumbs";
+import { categoryHref } from "@/components/layout/siteLinks";
 import ProductListing from "@/components/listing/ProductListing";
+import JsonLd from "@/components/seo/JsonLd";
 import {
   DEFAULT_LIST_PARAMS,
   hasFiltersOrSort,
@@ -12,8 +14,11 @@ import {
   serialiseListParams,
   type RawSearchParams,
 } from "@/lib/catalog/listParams";
+import { categoryTrail } from "@/lib/catalog/categoryTree";
 import type { CatalogCategory, ListParams } from "@/lib/catalog/types";
+import { siteUrl } from "@/lib/env";
 import { pagedTitle, productCount } from "@/lib/messages/sr";
+import { breadcrumbJsonLd } from "@/lib/seo/jsonLd";
 import { getCategories, getCategoryBySlug, listProducts } from "@/services/productService";
 import { getSiteSettings } from "@/services/settingsService";
 
@@ -44,7 +49,7 @@ async function load(props: CategoryPageProps) {
   return loadCategoryPage(slug, serialiseListParams(parseListParams(raw)));
 }
 
-const categoryPath = (category: CatalogCategory): string => `/kategorije/${category.slug}`;
+const categoryPath = (category: CatalogCategory): string => categoryHref(category.slug);
 
 /**
  * FR-102: the category and each `?strana=N` page have a canonical link to themselves; any filter
@@ -75,15 +80,17 @@ export default async function CategoryPage(props: CategoryPageProps) {
     getCategories(),
     getSiteSettings(),
   ]);
-  const parent = category.parentId === null ? null : (categories.find((c) => c.id === category.parentId) ?? null);
   const subcategories = categories.filter((c) => c.parentId === category.id);
+  const trail = categoryTrail(category.id, categories);
   const crumbs: Crumb[] = [
-    ...(parent ? [{ label: parent.name, href: categoryPath(parent) }] : []),
+    ...trail.slice(0, -1).map((c) => ({ label: c.name, href: categoryPath(c) })),
     { label: category.name },
   ];
 
   return (
     <div className="container-boxed py-4 md:py-6">
+      {/* FR-101: the same trail as the visible breadcrumbs, with absolute URLs. */}
+      <JsonLd data={breadcrumbJsonLd(siteUrl(), trail.map((c) => ({ name: c.name, path: categoryPath(c) })))} />
       <Breadcrumbs items={crumbs} />
       <header className="mb-4">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

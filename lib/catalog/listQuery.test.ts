@@ -208,3 +208,27 @@ describe("search inside a category", () => {
     expect(result.total).toBe(0);
   });
 });
+
+describe("promotions list (FR-114)", () => {
+  it("lists only products on promotion, combined with the other filters", () => {
+    const promoted = makeProduct({ name: "Akcijski", price: 900, oldPrice: 1100 });
+    const flaggedPromoted = makeProduct({ name: "Akcijski nedostupan", price: 500, oldPrice: 600, outOfStock: true });
+    const regular = makeProduct({ name: "Redovan", price: 800 });
+    const equalOld = makeProduct({ name: "Ista cena", price: 800, oldPrice: 800 });
+    const all = [promoted, flaggedPromoted, regular, equalOld];
+    const base: ListQuery = { ...DEFAULT_LIST_PARAMS, categoryId: null, onSaleOnly: true };
+
+    expect(applyListQuery(all, [], base).items.map((p) => p.name)).toEqual(["Akcijski", "Akcijski nedostupan"]);
+    expect(applyListQuery(all, [], { ...base, onlyAvailable: true }).items.map((p) => p.name)).toEqual(["Akcijski"]);
+    expect(applyListQuery(all, [], { ...base, onSaleOnly: false }).total).toBe(4);
+  });
+
+  it("finds at least 10 placeholder promotions, so the home page can show 8 of them (US-010)", () => {
+    const result = applyListQuery(placeholderProducts, placeholderCategories, {
+      ...DEFAULT_LIST_PARAMS,
+      categoryId: null,
+      onSaleOnly: true,
+    });
+    expect(result.total).toBeGreaterThanOrEqual(10);
+  });
+});

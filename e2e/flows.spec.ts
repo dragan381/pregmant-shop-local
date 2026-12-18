@@ -214,8 +214,10 @@ test.describe("flow 3: search without diacritics (US-001)", () => {
   for (const [q, name] of cases) {
     test(`"${q}" finds ${name}`, async ({ page }) => {
       await page.goto("/");
-      await page.getByRole("searchbox", { name: "Pretraga proizvoda" }).fill(q);
-      await page.getByRole("searchbox", { name: "Pretraga proizvoda" }).press("Enter");
+      // The header field; the home hero has a second, differently named one (FR-120).
+      const search = page.getByRole("search", { name: "Pretraga sajta" }).getByRole("searchbox", { name: "Pretraga proizvoda" });
+      await search.fill(q);
+      await search.press("Enter");
       await expect(page).toHaveURL(/\/pretraga\?q=/);
       await expect(page.getByRole("heading", { level: 1 })).toContainText(q);
       await expect(itemNames(page).filter({ hasText: name })).toHaveCount(1);

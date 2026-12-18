@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeCategory } from "@/tests/factories";
-import { buildCategoryTree } from "./categoryTree";
+import { buildCategoryTree, categoryTrail } from "./categoryTree";
 
 describe("buildCategoryTree (FR-061)", () => {
   it("puts subcategories under their parent and keeps the input order", () => {
@@ -21,5 +21,23 @@ describe("buildCategoryTree (FR-061)", () => {
     const tree = buildCategoryTree([makeCategory({ id: "1" }), makeCategory({ id: "9", parentId: "404" })]);
     expect(tree).toHaveLength(1);
     expect(tree[0].children).toEqual([]);
+  });
+});
+
+describe("categoryTrail", () => {
+  const categories = [
+    makeCategory({ id: "1", name: "Alat i pribor" }),
+    makeCategory({ id: "2", name: "Ručni alat", parentId: "1" }),
+    makeCategory({ id: "3", name: "Siroče", parentId: "99" }),
+  ];
+
+  it("lists the parent before the subcategory", () => {
+    expect(categoryTrail("2", categories).map((c) => c.name)).toEqual(["Alat i pribor", "Ručni alat"]);
+  });
+
+  it("lists a top-level category alone, skips a missing parent, and is empty for an unknown id", () => {
+    expect(categoryTrail("1", categories).map((c) => c.name)).toEqual(["Alat i pribor"]);
+    expect(categoryTrail("3", categories).map((c) => c.name)).toEqual(["Siroče"]);
+    expect(categoryTrail("42", categories)).toEqual([]);
   });
 });

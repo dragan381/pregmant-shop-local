@@ -43,6 +43,12 @@ describe("ProductItem (FR-013 to FR-017, FR-020, FR-026)", () => {
     expect(item.textContent).toContain("34 RSD / kg");
   });
 
+  it("shows \"cena sa PDV-om\" next to the price (FR-022)", () => {
+    const item = renderItem(cement);
+    const price = within(item).getByText("850 RSD").closest("p");
+    expect(price?.textContent).toContain("cena sa PDV-om");
+  });
+
   it("links the name and the image to the product page; only the name is in the tab order", () => {
     const item = renderItem(cement);
     const nameLink = within(item).getByRole("link", { name: "Portland cement 25 kg" });

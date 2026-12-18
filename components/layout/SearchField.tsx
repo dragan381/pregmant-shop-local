@@ -1,18 +1,26 @@
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+interface SearchFieldProps {
+  className?: string;
+  /** A second field on the page (home hero, FR-120) needs its own id. */
+  id?: string;
+  /** Names the search landmark when a page has two of them. */
+  landmarkLabel?: string;
+}
+
 /**
  * Header search (FR-027): a plain GET form to `/pretraga`, so it works before JavaScript loads.
  * The 100-character cap matches `parseListParams` (NFR-036).
  */
-export default function SearchField({ className }: { className?: string }) {
+export default function SearchField({ className, id = "site-search", landmarkLabel }: SearchFieldProps) {
   return (
-    <form action="/pretraga" method="get" role="search" className={cn("flex", className)}>
-      <label htmlFor="site-search" className="sr-only">
+    <form action="/pretraga" method="get" role="search" aria-label={landmarkLabel} className={cn("flex", className)}>
+      <label htmlFor={id} className="sr-only">
         Pretraga proizvoda
       </label>
       <input
-        id="site-search"
+        id={id}
         name="q"
         type="search"
         maxLength={100}

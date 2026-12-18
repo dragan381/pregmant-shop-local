@@ -27,3 +27,26 @@ export interface SiteSettings {
   /** Google Maps share link for `/kontakt` (Phase 6); empty when not set. */
   mapUrl: string;
 }
+
+/** An image of site content (banner); the same shape as a catalogue image. */
+export interface ContentImage {
+  url: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+/**
+ * The promo banner the Editor maintains (FR-098). From Phase 9 it comes from the Payload global
+ * `promoBanner`; until then from `data/placeholder/banner.ts`.
+ */
+export interface PromoBanner {
+  active: boolean;
+  title: string;
+  text: string;
+  image: ContentImage | null;
+  /** A site path ("/akcije") or an http(s) address; empty for no link. */
+  link: string;
+  /** The last day it is shown, "YYYY-MM-DD" in Europe/Belgrade (BR-010); null for no end. */
+  endDate: string | null;
+}

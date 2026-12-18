@@ -117,6 +117,14 @@ export function getServerEnv(): ServerEnv {
   return cachedEnv;
 }
 
+/**
+ * The public origin for absolute URLs (canonical links, JSON-LD, sitemap). Local runs and tests
+ * without `SITE_URL` use the dev server; preview and production require it (see above).
+ */
+export function siteUrl(): string {
+  return getServerEnv().SITE_URL ?? "http://localhost:3000";
+}
+
 /** Called from `instrumentation.ts` on the Node.js runtime: a bad environment stops the server. */
 export function assertServerEnvOrExit(): void {
   try {

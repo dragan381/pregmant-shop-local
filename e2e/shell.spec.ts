@@ -111,7 +111,7 @@ test.describe("on any page", () => {
   test("the header count shows lines, not quantities (FR-037)", async ({ page }) => {
     await page.goto("/");
     const count = page.getByTestId("cart-count");
-    const addButtons = page.locator("#products").getByRole("button", { name: "Dodaj u zahtev" });
+    const addButtons = page.getByTestId("promo-list").getByRole("button", { name: "Dodaj u zahtev" });
     await addButtons.nth(0).click();
     await expect(count).toHaveText(/1$/);
     await addButtons.nth(0).click();

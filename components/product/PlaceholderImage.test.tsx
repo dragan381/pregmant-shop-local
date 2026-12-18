@@ -14,4 +14,11 @@ describe("PlaceholderImage (FR-014)", () => {
   it("falls back to a neutral package icon without a category icon", () => {
     expect(renderToStaticMarkup(<PlaceholderImage label="Proizvod" />)).toContain("lucide-package");
   });
+
+  it("is hidden from assistive technology when the label is empty (text next to it names the item)", () => {
+    const html = renderToStaticMarkup(<PlaceholderImage label="" icon="tools" />);
+    expect(html).not.toContain('role="img"');
+    expect(html).not.toContain("aria-label");
+    expect(html.startsWith('<div aria-hidden="true"')).toBe(true);
+  });
 });

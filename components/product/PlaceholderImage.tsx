@@ -29,7 +29,10 @@ const CATEGORY_ICON_COMPONENTS: Record<CategoryIcon, LucideIcon> = {
 };
 
 interface PlaceholderImageProps {
-  /** Accessible name, normally the product's full name (FR-139). */
+  /**
+   * Accessible name, normally the product's full name (FR-139). Empty when nearby text already
+   * names the item: the placeholder is then hidden from assistive technology.
+   */
   label: string;
   /** The category's icon; a neutral package icon when unknown. */
   icon?: CategoryIcon;
@@ -40,7 +43,9 @@ interface PlaceholderImageProps {
 export default function PlaceholderImage({ label, icon, className }: PlaceholderImageProps) {
   const Icon = icon ? CATEGORY_ICON_COMPONENTS[icon] : Package;
   return (
-    <div role="img" aria-label={label} className={cn("flex h-full w-full items-center justify-center bg-muted", className)}>
+    <div
+      {...(label === "" ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
+      className={cn("flex h-full w-full items-center justify-center bg-muted", className)}>
       <Icon className="h-1/3 max-h-16 w-1/3 max-w-16 text-muted-foreground" aria-hidden="true" strokeWidth={1.5} />
     </div>
   );

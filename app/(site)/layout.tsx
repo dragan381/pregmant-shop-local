@@ -5,7 +5,7 @@ import SiteProviders from "@/components/SiteProviders";
 import SiteFooter from "@/components/layout/SiteFooter";
 import SiteHeader from "@/components/layout/SiteHeader";
 import TrustBar from "@/components/layout/TrustBar";
-import { getServerEnv } from "@/lib/env";
+import { siteUrl } from "@/lib/env";
 import { getSiteSettings } from "@/services/settingsService";
 import "@/styles/globals.css";
 
@@ -27,7 +27,7 @@ const roboto = Roboto({
  */
 export function generateMetadata(): Metadata {
   return {
-    metadataBase: new URL(getServerEnv().SITE_URL ?? "http://localhost:3000"),
+    metadataBase: new URL(siteUrl()),
     title: { default: "PREGMAT", template: "%s | PREGMAT" },
   };
 }

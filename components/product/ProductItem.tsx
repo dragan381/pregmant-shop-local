@@ -6,7 +6,7 @@ import type { CatalogProduct, CategoryIcon } from "@/lib/catalog/types";
 import { unitPrice } from "@/lib/catalog/unitPrice";
 import { toCartSnapshot } from "@/lib/cart/snapshot";
 import { fullName } from "@/lib/catalog/fullName";
-import { outOfStock } from "@/lib/messages/sr";
+import { outOfStock, priceIncludesVat } from "@/lib/messages/sr";
 import AddToRequest from "./AddToRequest";
 import CallForAvailability from "./CallForAvailability";
 import PlaceholderImage from "./PlaceholderImage";
@@ -19,6 +19,8 @@ interface ProductItemProps {
   phone: string;
   /** The first row's images load eagerly; the rest lazily, below the fold. */
   eager?: boolean;
+  /** 2 under a page h1 (lists); 3 under a section h2 (home page), so headings stay in order. */
+  headingLevel?: 2 | 3;
 }
 
 export const productHref = (slug: string): string => `/proizvodi/${slug}`;
@@ -28,7 +30,8 @@ export const productHref = (slug: string): string => `/proizvodi/${slug}`;
  * one URL shows the same 24 products in every layout (FR-002). Server-rendered; only the stepper
  * and button are a client island.
  */
-export default function ProductItem({ product, icon, phone, eager = false }: ProductItemProps) {
+export default function ProductItem({ product, icon, phone, eager = false, headingLevel = 2 }: ProductItemProps) {
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   const href = productHref(product.slug);
   const image = product.images[0];
   const name = fullName(product.name, product.brand);
@@ -72,14 +75,14 @@ export default function ProductItem({ product, icon, phone, eager = false }: Pro
               )}
             </p>
           )}
-          <h2 className="text-base font-semibold leading-snug text-foreground">
+          <Heading className="text-base font-semibold leading-snug text-foreground">
             <Link
               href={href}
               className="line-clamp-2 rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {product.name}
             </Link>
-          </h2>
+          </Heading>
           <p className="text-xs text-muted-foreground">
             {product.brand !== null && <span className="font-medium">{`${product.brand} · `}</span>}
             Šifra: <span className="tabular-nums">{product.sku}</span>
@@ -97,6 +100,8 @@ export default function ProductItem({ product, icon, phone, eager = false }: Pro
                   {formatPrice(product.oldPrice)}
                 </s>
               )}
+              {/* FR-022 (Zakon o trgovini): next to every displayed price, on cards and rows too. */}
+              <span className="text-xs text-muted-foreground">{priceIncludesVat}</span>
             </p>
             {perPackageUnit !== null && (
               <p className="text-xs tabular-nums text-muted-foreground">

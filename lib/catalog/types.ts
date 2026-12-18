@@ -113,6 +113,11 @@ export interface ListParams {
 export interface ListQuery extends ListParams {
   /** Limit to this category and its subcategories (FR-138); null lists every category. */
   categoryId: CategoryId | null;
+  /**
+   * Only products on promotion (BR-009), for `/akcije` (FR-114). Set by the page, never parsed
+   * from the URL.
+   */
+  onSaleOnly?: boolean;
 }
 
 export interface BrandOption {

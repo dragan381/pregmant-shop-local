@@ -20,3 +20,14 @@ export function buildCategoryTree(categories: readonly CatalogCategory[]): Categ
   }
   return nodes;
 }
+
+/**
+ * The category and its parent, top level first (breadcrumbs of category and product pages). A
+ * missing parent is skipped; at most two levels exist (FR-137).
+ */
+export function categoryTrail(categoryId: string, categories: readonly CatalogCategory[]): CatalogCategory[] {
+  const category = categories.find((c) => c.id === categoryId);
+  if (category === undefined) return [];
+  const parent = category.parentId === null ? undefined : categories.find((c) => c.id === category.parentId);
+  return parent === undefined ? [category] : [parent, category];
+}

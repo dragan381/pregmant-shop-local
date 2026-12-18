@@ -1,4 +1,5 @@
 import { brandKey } from "./brand";
+import { isOnPromotion } from "./promotion";
 import { buildSearchText, isQueryTooShort, matchesWords, queryWords } from "./search";
 import {
   PAGE_SIZE,
@@ -107,6 +108,8 @@ export function applyListQuery(
     const scope = categoryScope(query.categoryId, categories);
     base = base.filter((product) => scope.has(product.categoryId));
   }
+
+  if (query.onSaleOnly) base = base.filter(isOnPromotion);
 
   if (query.q !== "" && !queryTooShort) {
     const words = queryWords(query.q);
