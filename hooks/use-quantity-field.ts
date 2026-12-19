@@ -91,3 +91,66 @@ export function useQuantityField(quantityStep: number | null): QuantityField {
     reset: () => show(start),
   };
 }
+
+/**
+ * Quantity field of a cart row (FR-033, D3): shows the line's quantity and reports every accepted
+ * change through `onChange` (on "+", "−", blur or Enter). "−" stops at the step, so a line is only
+ * removed by its remove button. A change from elsewhere (another tab, an add from a list) replaces
+ * the shown value.
+ */
+export function useLineQuantityField(
+  quantity: number,
+  quantityStep: number | null,
+  onChange: (quantity: number) => void,
+): QuantityField {
+  const [text, setTextState] = useState(formatQuantityNumber(quantity));
+  const [error, setError] = useState<string | null>(null);
+  const [shown, setShown] = useState(quantity);
+
+  // Adjusting state during render (not in an effect) keeps the field in step without a flash.
+  if (shown !== quantity) {
+    setShown(quantity);
+    setTextState(formatQuantityNumber(quantity));
+    setError(null);
+  }
+
+  const accept = (next: number) => {
+    setTextState(formatQuantityNumber(next));
+    setError(null);
+    if (next !== quantity) onChange(next);
+  };
+
+  const commit = (): number | null => {
+    const parsed = parseQuantity(text);
+    if (!parsed.ok) {
+      setTextState(formatQuantityNumber(quantity));
+      setError(parsed.message);
+      return null;
+    }
+    accept(parsed.value);
+    return parsed.value;
+  };
+
+  const current = (): number => {
+    const parsed = parseQuantity(text);
+    return parsed.ok ? parsed.value : quantity;
+  };
+
+  const base = current();
+  return {
+    value: quantity,
+    text,
+    error,
+    canDecrement: canStepDown(base, quantityStep),
+    canIncrement: canStepUp(base, quantityStep),
+    setText: setTextState,
+    increment: () => accept(stepUp(current(), quantityStep)),
+    decrement: () => accept(stepDown(current(), quantityStep)),
+    commit,
+    onBlur: () => {
+      commit();
+    },
+    holdForAdd: () => {},
+    reset: () => accept(quantity),
+  };
+}

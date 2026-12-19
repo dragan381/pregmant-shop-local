@@ -33,6 +33,8 @@ const storedLineSchema = z.object({
     unit: z.enum(UNITS),
     packaging: z.string().max(500).nullable(),
     price: z.number().int().min(0),
+    // Added in Phase 5; carts stored before have no step and get it from the cart check.
+    quantityStep: z.number().positive().max(99999.99).nullable().default(null),
     imageUrl: z.string().max(2000).nullable(),
   }),
 });

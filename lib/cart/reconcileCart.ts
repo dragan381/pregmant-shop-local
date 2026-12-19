@@ -37,6 +37,7 @@ function refreshLine(line: CartLine, current: CurrentProduct): CartLine {
       unit: current.unit,
       packaging: current.packaging,
       price: current.price,
+      quantityStep: current.quantityStep,
     },
   };
 }

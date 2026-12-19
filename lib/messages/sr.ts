@@ -60,6 +60,40 @@ export const priceChanged = (name: string, formattedPrice: string): string =>
 // Totals (BR-002, BR-020)
 export const estimatedTotal = "Okvirni iznos";
 
-// Order submission (FR-107, FR-126)
+// Order submission (FR-045, FR-107, FR-126, FR-130, FR-051)
 export const orderNotSent = "Zahtev nije poslat. Pokušajte ponovo ili nas pozovite.";
 export const orderHasUnavailable = "Neki proizvodi više nisu dostupni. Uklonite ih i pošaljite zahtev ponovo.";
+export const orderRateLimited = "Previše zahteva sa ove adrese. Pokušajte ponovo za 10 minuta ili nas pozovite.";
+export const removeMarkedProducts = "Uklonite označene proizvode da biste poslali zahtev.";
+export const orderReceived =
+  "Vaš zahtev je primljen. Kontaktiraćemo vas radi dogovora o ceni, količini i isporuci.";
+
+// Cart and request page (FR-034, FR-036, FR-038, FR-055)
+export const emptyRequest = "Vaš zahtev je prazan";
+export const pricesIncludeVat = "Cene su sa PDV-om";
+export const notInTotal = "Nije uračunato u okvirni iznos.";
+export const cartCheckFailed =
+  "Cene trenutno nije moguće proveriti. Iznos je po cenama iz trenutka dodavanja; konačnu cenu potvrđujemo telefonom.";
+export const removeFromRequest = (name: string): string => `Ukloni ${name} iz zahteva`;
+
+// Request form (FR-039 to FR-043, BR-013, NFR-034, NFR-041)
+export const orderForm = {
+  nameRequired: "Unesite ime i prezime.",
+  nameTooLong: "Ime i prezime može imati najviše 100 znakova.",
+  phoneRequired: "Unesite broj telefona.",
+  phoneInvalid: "Unesite ispravan broj telefona, npr. 064 123 4567 ili +381 64 123 4567.",
+  addressRequired: "Unesite adresu dostave.",
+  addressTooLong: "Adresa može imati najviše 200 znakova.",
+  emailInvalid: "Unesite ispravnu email adresu, npr. ime@primer.rs.",
+  emailTooLong: "Email adresa može imati najviše 254 znaka.",
+  noteTooLong: "Napomena može imati najviše 1000 znakova.",
+  companyNameRequired: "Unesite naziv firme.",
+  companyNameTooLong: "Naziv firme može imati najviše 100 znakova.",
+  pibInvalid: "PIB mora imati 9 cifara.",
+  pibChecksumWarning: "Proverite PIB: kontrolna cifra se ne slaže. Zahtev možete poslati i ovako.",
+  controlCharacters: "Polje sadrži nedozvoljene znakove.",
+  deliveryMethodInvalid: "Izaberite način preuzimanja.",
+  duplicateProduct: "Isti proizvod je naveden dva puta.",
+  noLines: "Zahtev nema nijedan proizvod.",
+  invalidRequest: "Zahtev nije ispravan. Osvežite stranicu i pokušajte ponovo.",
+} as const;

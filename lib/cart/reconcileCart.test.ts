@@ -8,12 +8,12 @@ function cartLine(productId: string, price: number, quantity: number, name = `Pr
   return {
     productId,
     quantity,
-    product: { sku: `S-${productId}`, slug: `p-${productId}`, name, brand: null, unit: "kom", packaging: null, price, imageUrl: null },
+    product: { sku: `S-${productId}`, slug: `p-${productId}`, name, brand: null, unit: "kom", packaging: null, price, quantityStep: null, imageUrl: null },
   };
 }
 
 function current(id: string, price: number, overrides: Partial<CurrentProduct> = {}): CurrentProduct {
-  return { id, sku: `S-${id}`, slug: `p-${id}`, name: `Proizvod ${id}`, brand: null, unit: "kom", packaging: null, price, outOfStock: false, ...overrides };
+  return { id, sku: `S-${id}`, slug: `p-${id}`, name: `Proizvod ${id}`, brand: null, unit: "kom", packaging: null, price, quantityStep: null, outOfStock: false, ...overrides };
 }
 
 describe("reconcileCart (FR-036, US-005)", () => {

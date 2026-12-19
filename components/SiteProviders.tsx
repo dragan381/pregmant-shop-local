@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { CartProvider } from "@/context/CartContext";
+import { CartCheckProvider } from "@/context/CartCheckContext";
 import { CartUiProvider } from "@/context/CartUiContext";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -9,10 +10,12 @@ import { Toaster } from "@/components/ui/sonner";
 export default function SiteProviders({ children }: { children: ReactNode }) {
   return (
     <CartProvider>
-      <CartUiProvider>
-        {children}
-        <Toaster />
-      </CartUiProvider>
+      <CartCheckProvider>
+        <CartUiProvider>
+          {children}
+          <Toaster />
+        </CartUiProvider>
+      </CartCheckProvider>
     </CartProvider>
   );
 }

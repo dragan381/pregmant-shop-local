@@ -10,6 +10,7 @@ import { outOfStock, priceIncludesVat } from "@/lib/messages/sr";
 import AddToRequest from "./AddToRequest";
 import CallForAvailability from "./CallForAvailability";
 import PlaceholderImage from "./PlaceholderImage";
+import { productHref } from "@/components/layout/siteLinks";
 
 interface ProductItemProps {
   product: CatalogProduct;
@@ -22,8 +23,6 @@ interface ProductItemProps {
   /** 2 under a page h1 (lists); 3 under a section h2 (home page), so headings stay in order. */
   headingLevel?: 2 | 3;
 }
-
-export const productHref = (slug: string): string => `/proizvodi/${slug}`;
 
 /**
  * One product in a list (FR-013 to FR-020): a row on a phone, a card in the grid from `md` up, so

@@ -11,6 +11,7 @@ export function toCartSnapshot(product: CatalogProduct): CartProductSnapshot {
     unit: product.unit,
     packaging: product.packaging,
     price: product.price,
+    quantityStep: product.quantityStep,
     imageUrl: product.images[0]?.url ?? null,
   };
 }

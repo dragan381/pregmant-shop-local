@@ -58,7 +58,7 @@ async function expectTapTarget(locator: Locator, name: string) {
   expect(box!.height, `${name} height`).toBeGreaterThanOrEqual(44);
 }
 
-/** The stored cart lines (the drawer UI is rebuilt in Phase 5). */
+/** The stored cart lines (the cart UI itself is covered by `request.spec.ts`). */
 async function storedLines(page: Page): Promise<{ productId: string; quantity: number; product: { unit: string; price: number } }[]> {
   const raw = await page.evaluate((key) => window.localStorage.getItem(key), CART_KEY);
   return raw === null ? [] : JSON.parse(raw).lines;
@@ -273,9 +273,8 @@ test.describe("quick add from the list (US-003, FR-016, FR-019)", () => {
     await item.getByRole("button", { name: /Dodaj u zahtev/ }).click();
     await expect(page.locator("[data-sonner-toast]").first()).toContainText("2,5 m²");
     await expect.poll(() => storedLines(page)).toMatchObject([{ quantity: 2.5, product: { unit: "m²", price: 1251 } }]);
-    // The drawer still holds the old Lovable markup until Phase 5; its total must already be right.
     await page.getByRole("button", { name: /Zahtev/ }).click();
-    await expect(page.getByText("3.128 RSD").first()).toBeVisible();
+    await expect(page.getByRole("dialog").getByTestId("cart-total")).toHaveText("3.128 RSD");
   });
 
   test("a rejected quantity keeps the previous value and shows the BR-008 message", async ({ page }) => {

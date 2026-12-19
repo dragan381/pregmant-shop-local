@@ -1,9 +1,11 @@
 import { isValidQuantity, MAX_QUANTITY, toHundredths } from "@/lib/catalog/format";
 import type { ProductId } from "@/lib/catalog/types";
-import type { CartLine, CartProductSnapshot } from "./types";
+import { ORDER_LIMITS } from "@/lib/orders/limits";
+import { reconcileCart } from "./reconcileCart";
+import type { CartLine, CartProductSnapshot, CurrentProduct } from "./types";
 
 /** Matches the server's line limit for one request (ADR-008.5). */
-export const MAX_CART_LINES = 100;
+export const MAX_CART_LINES = ORDER_LIMITS.maxLines;
 
 export interface CartState {
   lines: CartLine[];
@@ -16,6 +18,11 @@ export type CartAction =
   | { type: "clear" }
   /** Replaces all lines: refreshed snapshots after the cart check, or a change made in another tab. */
   | { type: "replace"; lines: CartLine[] }
+  /**
+   * Cart check answer (FR-036): refreshes the snapshots of the checked lines from `current`,
+   * applied to the lines as they are now, so a quantity changed meanwhile is kept.
+   */
+  | { type: "refresh"; checkedIds: readonly ProductId[]; current: readonly CurrentProduct[] }
   /** First read of the stored cart: stored lines first, plus any line added before it was read. */
   | { type: "hydrate"; lines: CartLine[] };
 
@@ -79,6 +86,15 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
       return EMPTY_CART;
     case "replace":
       return { lines: action.lines };
+    case "refresh": {
+      const checked = new Set(action.checkedIds);
+      const { nextLines } = reconcileCart(
+        state.lines.filter((line) => checked.has(line.productId)),
+        action.current,
+      );
+      const refreshed = new Map(nextLines.map((line) => [line.productId, line]));
+      return { lines: state.lines.map((line) => refreshed.get(line.productId) ?? line) };
+    }
     case "hydrate": {
       const stored = new Set(action.lines.map((line) => line.productId));
       const early = state.lines.filter((line) => !stored.has(line.productId));

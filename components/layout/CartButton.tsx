@@ -4,6 +4,9 @@ import { ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useCartUi } from "@/context/CartUiContext";
 
+/** The drawer returns focus here when it closes (it is opened from context, not a Radix trigger). */
+export const CART_BUTTON_ID = "cart-button";
+
 /** Header cart control (FR-037): visible label "Zahtev" and the number of lines, opens the drawer. */
 export default function CartButton() {
   const { count, isHydrated } = useCart();
@@ -11,8 +14,9 @@ export default function CartButton() {
   return (
     <button
       type="button"
+      id={CART_BUTTON_ID}
       onClick={open}
-      // No aria-haspopup="dialog": the old drawer is not a real dialog until the Phase 5 rebuild.
+      aria-haspopup="dialog"
       aria-expanded={isOpen}
       className="inline-flex h-11 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >

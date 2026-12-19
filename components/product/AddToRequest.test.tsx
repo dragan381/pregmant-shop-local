@@ -19,6 +19,7 @@ const snapshot: CartProductSnapshot = {
   unit: "kom",
   packaging: "vreća 25 kg",
   price: 850,
+  quantityStep: null,
   imageUrl: null,
 };
 

@@ -5,13 +5,13 @@ import type { ProductId } from "@/lib/catalog/types";
 import { cartCount, cartReducer, checkAdd, EMPTY_CART, type AddCheck } from "@/lib/cart/cartReducer";
 import { loadCart, saveCart, STORAGE_KEY } from "@/lib/cart/cartStorage";
 import { priceLines } from "@/lib/cart/priceLines";
-import type { CartLine, CartProductSnapshot } from "@/lib/cart/types";
+import type { CartLine, CartProductSnapshot, CurrentProduct } from "@/lib/cart/types";
 
 interface CartContextValue {
   lines: CartLine[];
   /** Number of lines, shown in the header (FR-037). */
   count: number;
-  /** "Okvirni iznos" from the prices stored with the lines; Phase 5 adds the FR-036 check. */
+  /** "Okvirni iznos" from the prices stored with the lines, without the FR-036 marks (`useCartCheck`). */
   total: number;
   /** False until the stored cart has been read, so the server and first client render agree. */
   isHydrated: boolean;
@@ -23,6 +23,8 @@ interface CartContextValue {
   setQuantity: (productId: ProductId, quantity: number) => void;
   removeItem: (productId: ProductId) => void;
   clear: () => void;
+  /** Stores the cart check's current data for the checked lines (FR-036). */
+  applyCheck: (checkedIds: readonly ProductId[], current: readonly CurrentProduct[]) => void;
 }
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
@@ -75,6 +77,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
   const removeItem = useCallback((productId: ProductId) => dispatch({ type: "remove", productId }), []);
   const clear = useCallback(() => dispatch({ type: "clear" }), []);
+  const applyCheck = useCallback(
+    (checkedIds: readonly ProductId[], current: readonly CurrentProduct[]) =>
+      dispatch({ type: "refresh", checkedIds, current }),
+    [],
+  );
 
   const value = useMemo<CartContextValue>(
     () => ({
@@ -86,8 +93,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setQuantity,
       removeItem,
       clear,
+      applyCheck,
     }),
-    [state, isHydrated, addLine, setQuantity, removeItem, clear],
+    [state, isHydrated, addLine, setQuantity, removeItem, clear, applyCheck],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

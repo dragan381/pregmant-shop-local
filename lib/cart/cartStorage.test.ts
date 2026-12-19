@@ -26,6 +26,7 @@ const line: CartLine = {
     unit: "kom",
     packaging: "vreća 25 kg",
     price: 850,
+    quantityStep: null,
     imageUrl: "/images/category-cement.jpg",
   },
 };
@@ -37,6 +38,21 @@ describe("cart storage (FR-035, US-005)", () => {
     const storage = new MemoryStorage();
     saveCart(storage, [line], NOW);
     expect(loadCart(storage, NOW + 1000)).toEqual([line]);
+  });
+
+  it("reads a line stored before Phase 5 without a quantity step", () => {
+    const storage = new MemoryStorage();
+    const oldProduct: Record<string, unknown> = { ...line.product };
+    delete oldProduct.quantityStep;
+    storage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, savedAt: NOW, lines: [{ ...line, product: oldProduct }] }));
+    expect(loadCart(storage, NOW)).toEqual([{ ...line, product: { ...line.product, quantityStep: null } }]);
+  });
+
+  it("keeps a stored quantity step", () => {
+    const storage = new MemoryStorage();
+    const stepped = { ...line, product: { ...line.product, quantityStep: 6 } };
+    saveCart(storage, [stepped], NOW);
+    expect(loadCart(storage, NOW)).toEqual([stepped]);
   });
 
   it("is still there after 30 days and gone after that", () => {

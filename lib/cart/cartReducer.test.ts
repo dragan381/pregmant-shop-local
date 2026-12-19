@@ -127,8 +127,28 @@ describe("toCartSnapshot", () => {
       unit: "kom",
       packaging: null,
       price: 850,
+      quantityStep: null,
       imageUrl: "/c.jpg",
     });
     expect(toCartSnapshot(tiles).imageUrl).toBeNull();
+  });
+});
+
+describe("refresh (FR-036 cart check)", () => {
+  it("refreshes only the checked lines and keeps their current quantities", () => {
+    let state = add(add(EMPTY_CART, cement, 10), tiles, 2.5);
+    state = cartReducer(state, { type: "setQuantity", productId: cement.id, quantity: 12 });
+    const next = cartReducer(state, {
+      type: "refresh",
+      checkedIds: [cement.id],
+      current: [{ id: cement.id, sku: cement.sku, slug: cement.slug, name: "Novi naziv", brand: "Marka", unit: "kom", packaging: null, price: 900, quantityStep: 5, outOfStock: false }],
+    });
+    expect(next.lines[0]).toMatchObject({ quantity: 12, product: { name: "Novi naziv", brand: "Marka", price: 900, quantityStep: 5 } });
+    expect(next.lines[1]).toBe(state.lines[1]);
+  });
+
+  it("keeps a missing product's line as it was (marked, not removed)", () => {
+    const state = add(EMPTY_CART, cement, 10);
+    expect(cartReducer(state, { type: "refresh", checkedIds: [cement.id], current: [] }).lines).toEqual(state.lines);
   });
 });

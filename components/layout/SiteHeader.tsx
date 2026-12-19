@@ -22,40 +22,43 @@ export default async function SiteHeader() {
   const tree = buildCategoryTree(categories);
 
   return (
-    <header id="site-header" className="sticky top-0 z-40 border-b border-border bg-card">
-      <div className="container-boxed">
-        <div className="flex flex-wrap items-center gap-x-1 gap-y-2 py-2 sm:gap-x-2 md:flex-nowrap md:gap-x-6 md:py-3">
-          <MobileMenu tree={tree} />
-          <Link
-            href="/"
-            className="rounded-sm text-xl font-bold italic sm:text-2xl tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            PREGMAT
-          </Link>
-          <SearchField landmarkLabel="Pretraga sajta" className="order-last basis-full md:order-none md:max-w-2xl md:flex-1 md:basis-auto" />
-          <div className="ml-auto flex items-center gap-0.5 sm:gap-1 md:gap-2">
-            <CallButton phone={settings.phone} />
-            <CartButton />
+    <>
+      <header id="site-header" className="sticky top-0 z-40 border-b border-border bg-card">
+        <div className="container-boxed">
+          <div className="flex flex-wrap items-center gap-x-1 gap-y-2 py-2 sm:gap-x-2 md:flex-nowrap md:gap-x-6 md:py-3">
+            <MobileMenu tree={tree} />
+            <Link
+              href="/"
+              className="rounded-sm text-xl font-bold italic sm:text-2xl tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              PREGMAT
+            </Link>
+            <SearchField landmarkLabel="Pretraga sajta" className="order-last basis-full md:order-none md:max-w-2xl md:flex-1 md:basis-auto" />
+            <div className="ml-auto flex items-center gap-0.5 sm:gap-1 md:gap-2">
+              <CallButton phone={settings.phone} />
+              <CartButton />
+            </div>
           </div>
+          <nav aria-label="Glavna navigacija" className="hidden items-center justify-between border-t border-border md:flex">
+            <CategoryMenu tree={tree} />
+            <ul className="flex items-center gap-1">
+              {HEADER_LINKS.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="inline-flex h-11 items-center rounded-md px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
-        <nav aria-label="Glavna navigacija" className="hidden items-center justify-between border-t border-border md:flex">
-          <CategoryMenu tree={tree} />
-          <ul className="flex items-center gap-1">
-            {HEADER_LINKS.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className="inline-flex h-11 items-center rounded-md px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
+        <HeaderHeightSync targetId="site-header" />
+      </header>
+      {/* Outside <header>: the drawer is a dialog of the page, not part of the banner landmark. */}
       <CartDrawerHost />
-      <HeaderHeightSync targetId="site-header" />
-    </header>
+    </>
   );
 }

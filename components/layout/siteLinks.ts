@@ -25,3 +25,7 @@ export const HEADER_LINKS: readonly SiteLink[] = [
 ];
 
 export const categoryHref = (slug: string): string => `/kategorije/${slug}`;
+
+export const productHref = (slug: string): string => `/proizvodi/${slug}`;
+
+export const REQUEST_HREF = "/zahtev";

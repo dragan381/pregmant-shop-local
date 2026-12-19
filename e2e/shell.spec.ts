@@ -94,7 +94,7 @@ test.describe("on a 390 px phone", () => {
   test("the cart control opens the request drawer", async ({ page }) => {
     await page.goto("/");
     await cartButton(page).click();
-    await expect(page.getByRole("heading", { name: "Zahtev" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Zahtev (0)" })).toBeVisible();
   });
 });
 
