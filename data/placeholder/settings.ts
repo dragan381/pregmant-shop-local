@@ -3,8 +3,8 @@ import type { SiteSettings } from "@/lib/settings/types";
 /**
  * [PLACEHOLDER] Site settings for development and tests (FR-097). Every business detail is fake and
  * marked "[PLACEHOLDER" (BR-014); the client supplies the real company data before go-live (Dep-1).
- * The phone number (+381 11 000 0000) and the example.com address are deliberately not real; the
- * go-live scan (`check:live`, Phase 11c) must also flag them. Texts with a requirement default (FR-055,
+ * The phone number (+381 11 000 0000), the example.com address and the `pb=PLACEHOLDER` map embed are
+ * deliberately not real; the go-live scan (`check:live`, Phase 11c) must also flag them. Texts with a requirement default (FR-055,
  * FR-106) use that default.
  */
 export const placeholderSettings: SiteSettings = {
@@ -31,4 +31,7 @@ export const placeholderSettings: SiteSettings = {
   submitNote:
     "Ovo je neobavezujući zahtev. Kontaktiraćemo vas radi dogovora o ceni, količini i isporuci. Ništa se ne plaća u ovom koraku.",
   mapUrl: "",
+  // A deliberately broken embed (Google shows an error in the frame): it lets "Prikaži mapu" be
+  // tested before the client sends the real "Podeli → Ugradi mapu" code. `check:live` must flag it.
+  mapEmbedUrl: "https://www.google.com/maps/embed?pb=PLACEHOLDER",
 };

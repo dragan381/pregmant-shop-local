@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import ProductListing from "@/components/listing/ProductListing";
 import { parseListParams, type RawSearchParams } from "@/lib/catalog/listParams";
 import { isQueryTooShort } from "@/lib/catalog/search";
-import { productCount, queryTooShort, searchTitle } from "@/lib/messages/sr";
+import { productCount, queryTooShort, searchDescription, searchTitle } from "@/lib/messages/sr";
 import { getCategories, listProducts } from "@/services/productService";
 import { getSiteSettings } from "@/services/settingsService";
 
@@ -13,7 +13,11 @@ interface SearchPageProps {
 /** Search results are never indexed, whatever the query (FR-102). */
 export async function generateMetadata({ searchParams }: SearchPageProps): Promise<Metadata> {
   const { q } = parseListParams(await searchParams);
-  return { title: searchTitle(q), robots: { index: false, follow: true } };
+  return {
+    title: searchTitle(q),
+    description: searchDescription,
+    robots: { index: false, follow: true },
+  };
 }
 
 /**

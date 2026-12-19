@@ -24,8 +24,17 @@ export interface SiteSettings {
   pickupOffered: boolean;
   submitLabel: string;
   submitNote: string;
-  /** Google Maps share link for `/kontakt` (Phase 6); empty when not set. */
+  /**
+   * Google Maps share link ("Podeli → Kopiraj link") for "Otvori u Google mapama" on `/kontakt`;
+   * empty when not set, and the link then searches for `shopAddress` (`openInMapsHref`).
+   */
   mapUrl: string;
+  /**
+   * The map "Podeli → Ugradi mapu" gives: the whole `<iframe …>` code or only its address. Only a
+   * `https://www.google.com/maps/embed?…` address is used (`mapEmbedSrc`); empty hides "Prikaži mapu".
+   * Added in Phase 6 (deviation from ADR-005: a share link cannot be embedded).
+   */
+  mapEmbedUrl: string;
 }
 
 /** An image of site content (banner); the same shape as a catalogue image. */

@@ -1,7 +1,4 @@
-/**
- * Fixed links of the shell. The info pages arrive in Phase 6 and `/akcije` in Phase 4; until then
- * these links return 404 (known, plan Phase 2 risks).
- */
+/** Fixed links of the shell; the info-page paths match `INFO_PAGE_SLUGS` (FR-066, FR-067). */
 export interface SiteLink {
   href: string;
   label: string;

@@ -79,6 +79,13 @@ jobs:
       - name: No secrets in the build output (NFR-012)
         run: npm run check:build-secrets
 
+      # Crawls the production build: unique titles, descriptions, one h1, lang (FR-100, FR-103).
+      # The server runs on its own port and ends with the job; check:seo waits until it answers.
+      - name: SEO check (FR-100, FR-103)
+        run: |
+          npm run start -- --port 3200 &
+          SEO_BASE_URL=http://localhost:3200 npm run check:seo
+
       # Playwright browsers for the E2E step (NFR-019: Chromium, Firefox, WebKit).
       - name: Playwright version
         id: playwright

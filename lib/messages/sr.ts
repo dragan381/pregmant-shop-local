@@ -42,6 +42,14 @@ export const pagedTitle = (title: string, page: number): string => (page > 1 ? `
 
 export const searchTitle = (query: string): string => (query === "" ? "Pretraga" : `Pretraga: ${query}`);
 
+// Not-found page (FR-064): shared by `not-found.tsx` and the catch-all route for unknown addresses
+export const notFoundTitle = "Stranica nije pronađena";
+export const notFoundDescription = "Tražena stranica ne postoji. Pretražite proizvode ili izaberite kategoriju.";
+export const notFoundText = "Adresa koju ste otvorili ne postoji ili proizvod više nije u ponudi.";
+
+// Search page meta description (FR-100); fixed, because the query is visitor text
+export const searchDescription = "Pretraga građevinskog materijala i alata po nazivu, šifri ili brendu.";
+
 // Adding to the request (FR-019)
 export const addedToRequest = "Dodato u zahtev";
 

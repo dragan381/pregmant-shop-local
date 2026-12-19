@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TRUST_BAR_MAX_ITEMS, TRUST_BAR_MAX_LENGTH, TRUST_BAR_MIN_ITEMS, telHref } from "@/lib/settings/contact";
+import { mapEmbedSrc } from "@/lib/settings/map";
 import { placeholderSettings } from "./settings";
 
 describe("placeholder settings", () => {
@@ -19,5 +20,9 @@ describe("placeholder settings", () => {
 
   it("has a callable phone number", () => {
     expect(telHref(placeholderSettings.phone)).toMatch(/^tel:\+\d+$/);
+  });
+
+  it("has a map embed that passes the allow-list and is visibly a placeholder (FR-068)", () => {
+    expect(mapEmbedSrc(placeholderSettings.mapEmbedUrl)).toContain("PLACEHOLDER");
   });
 });
