@@ -1,73 +1,62 @@
-# Welcome to your Lovable project
+# PREGMAT webshop
 
-## Project info
+Catalogue and non-binding order requests ("zahtev") for a Serbian construction-materials and tools
+supplier. Visitors browse, search and filter the catalogue, add products to a request and submit it;
+the shop agrees price, quantity and delivery by phone. There is no online payment and no stock count.
 
-**URL**: https://lovable.dev/projects/0af14250-c7f4-4bca-87c6-6ae68189223e
+**Status:** redesign on placeholder data (phases 0–6 of
+[docs/rpi/pregmat-redesign-payload/plan.md](docs/rpi/pregmat-redesign-payload/plan.md)). The order
+submit is a mock that stores nothing. Payload CMS (admin, database, images, order email) follows in
+Phase 7. All product, company and legal content is `[PLACEHOLDER` text until the client supplies it.
 
-## How can I edit this code?
+## Stack
 
-There are several ways of editing your application.
+Next.js 16 (App Router, server-rendered), React 19, TypeScript (strict), Tailwind CSS 3, shadcn/ui
+(Radix), React Hook Form + Zod 4. Tests: Vitest and Playwright (Chromium, Firefox, WebKit).
+Node 24.22.3 or later (`.nvmrc`); package manager npm.
 
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/0af14250-c7f4-4bca-87c6-6ae68189223e) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+## Run it locally
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+npm install
+npm run dev            # http://localhost:3000
 ```
 
-**Edit a file directly in GitHub**
+Production build, as CI and the E2E tests use it:
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```sh
+npm run build
+npm run start          # needs APP_ENV=local in .env.local (see .env.example)
+```
 
-**Use GitHub Codespaces**
+`npm run db:up` starts Postgres (host port 5433) and Mailpit (http://localhost:8025) for the Payload
+phases; `npm run db:down` stops them. Nothing is deployed: the first closed preview environment comes
+with Phase 7b.
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Checks
 
-## What technologies are used for this project?
+| Command | What it checks |
+|---|---|
+| `npm run lint` | ESLint 9 flat config |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` / `npm run test:coverage` | Vitest unit and component tests; coverage on `lib/**` |
+| `npm run test:e2e` | Playwright on three browsers. Locally it starts `npm run dev` or reuses a running server; CI runs it against `npm run start`. `E2E_PORT=3100` for another port |
+| `npm run check:seo` | Crawls a running build: unique titles, descriptions, one h1, `lang="sr-Latn"` (`SEO_BASE_URL` for another address) |
+| `npm run check:strings` | Serbian UI text only, never "korpa" |
+| `npm run check:sql` | No string-built SQL |
+| `npm run check:build-secrets` | No secrets in the build output |
+| `npx audit-ci --config audit-ci.jsonc` | Known vulnerabilities in dependencies |
 
-This project is built with:
+CI (`.github/workflows/nextjs.yml`) runs all of them on every push.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## Where things are
 
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/0af14250-c7f4-4bca-87c6-6ae68189223e) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+| Path | Contents |
+|---|---|
+| `app/(site)/` | Shop routes: home, categories, products, search, promotions, request, info pages, not-found |
+| `components/` | Site components; `components/ui/` holds the shadcn primitives in use |
+| `lib/` | Pure logic: catalogue engine, cart, order schema, settings and page helpers |
+| `services/` | The only data access for the UI (placeholder data now, Payload from Phase 9) |
+| `data/placeholder/` | Placeholder catalogue, settings, banner and info-page drafts |
+| `e2e/`, `scripts/` | Playwright specs; check scripts |
+| `docs/rpi/pregmat-redesign-payload/` | Requirements, plan and implementation log |

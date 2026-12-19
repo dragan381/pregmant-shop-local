@@ -15,11 +15,11 @@ Guidance for Claude Code when working in this repository.
 
 | Area | State |
 |---|---|
-| UI | **Works, but needs a redesign.** It's a Next.js 16 single-page shop generated with Lovable (Vite) and migrated to Next.js, and [SITE_DESCRIPTION.md](SITE_DESCRIPTION.md) describes it. Its simplicity is good, but it's *too* simple for contractors: it has no product or category pages, too little product information, and empty ad placeholders. Redesign it following **UI and design guidelines** below and the plan [plans/ui-redesign-plan.md](plans/ui-redesign-plan.md) (phases R0–R9, **draft, waiting for approval**). |
-| Data | Static, in [data/products.ts](data/products.ts): 16 products and 4 categories. **All product and contact data is placeholder.** The client will supply real data and photos. Placeholder data must be large enough to test the UI properly (see **Test and placeholder data** below). |
-| Orders | Mocked in [services/orderService.ts](services/orderService.ts). Nothing is sent. |
+| UI | **Redesigned on placeholder data** (RPI phases 1–6 of [docs/rpi/pregmat-redesign-payload/plan.md](docs/rpi/pregmat-redesign-payload/plan.md)): a multi-page Next.js 16 shop with home, category, product, search, promotions, the request drawer and `/zahtev` page, info and legal pages and a Serbian 404. [SITE_DESCRIPTION.md](SITE_DESCRIPTION.md) describes the old Lovable UI and is history only. |
+| Data | Placeholder, in [data/placeholder/](data/placeholder/): 100+ products in 10+ categories with the edge cases below, site settings, promo banner and info-page drafts. **All product, contact and legal content is placeholder** (`[PLACEHOLDER` marks); the client will supply real data and photos. The UI reads it only through [services/](services/); Payload replaces the service bodies in Phase 9. |
+| Orders | The form validates with Zod and calls the `submitOrder` Server Action in [services/orderService.ts](services/orderService.ts), which re-prices from server data but is a **mock until Phase 10**: nothing is stored or sent, and the confirmation number is an obviously fake `TEST-…`. |
 | Deploy today | **None.** The static export and GitHub Pages were removed in Phase 1a; `main` runs CI only. The first (closed) deployment is the preview environment of Phase 7b. |
-| **Chosen direction** | **Embed Payload CMS v3 in this Next.js app** to get a database, an admin panel at `/admin`, image uploads and order emails. Plan: [plans/payload-cms-migration-plan.md](plans/payload-cms-migration-plan.md). **Not started.** Phase 0 (compatibility spike) comes first. |
+| **Chosen direction** | **Embed Payload CMS v3 in this Next.js app** to get a database, an admin panel at `/admin`, image uploads and order emails. Plan: [docs/rpi/pregmat-redesign-payload/plan.md](docs/rpi/pregmat-redesign-payload/plan.md) (older input: [plans/payload-cms-migration-plan.md](plans/payload-cms-migration-plan.md)). The Phase 0 compatibility spike is done; the integration starts in Phase 7. |
 | WordPress attempt | Archived. [wordpress-migration/](wordpress-migration/) on branch `migration-to-wordpress` is kept for reference only. Don't continue it or delete it. |
 | Hosting for Payload | **Undecided.** Payload needs a Node server and Postgres, so GitHub Pages can't host it. Options are in the plan (free tiers such as Vercel + Neon + R2/Blob, or a VPS). Don't lock the code to one provider. The client's company owns and pays for all hosting accounts and registers the `.rs` domain itself. |
 
@@ -39,38 +39,41 @@ npm run build          # Production server build (.next)
 npm run start          # Serve the production build at http://localhost:3000 (needs APP_ENV in .env.local)
 npm run lint           # ESLint 9 flat config (eslint .)
 npm run typecheck      # tsc --noEmit
-npm test               # Vitest unit tests; npm run test:coverage for coverage on lib/**
+npm test               # Vitest unit and component tests; npm run test:coverage for coverage on lib/**
+npm run test:e2e       # Playwright, three browsers (starts `npm run dev` locally; E2E_PORT=3100 for another port)
 npm run check:sql      # Fails on string-built SQL (NFR-036)
+npm run check:strings  # Serbian UI text only, never "korpa" (NFR-020)
+npm run check:build-secrets  # No secret values in .next after a build
+npm run check:seo      # Crawls a running build (SEO_BASE_URL, default http://localhost:3000): titles, descriptions, one h1, lang, broken links
 npm run db:up          # Postgres (host port 5433) + Mailpit (SMTP 1025, UI http://localhost:8025); db:down stops them
 ```
 
 - `lib/env.ts` validates the environment when the server starts (not during `next build`); `.env.example` lists every variable.
-- Playwright E2E (`npm run test:e2e`) arrives in Phase 2. See Testing below.
+- On Windows, stopping `npm run start`/`dev` can leave `next` listening on the port; stop it by PID, or use ports 3100+.
 - Package manager: **npm** (`package-lock.json`). Don't add yarn or pnpm lockfiles.
 
 ## Architecture (current Next.js app)
 
-**Stack:** Next.js 16 (App Router, Turbopack), React 19, Node 24.22.3+, TypeScript, Tailwind CSS 3, shadcn/ui (Radix UI, trimmed set), React Hook Form + Zod 4, lucide-react icons, sonner and shadcn toasts, embla-carousel. Tests: Vitest (Playwright from Phase 2).
+**Stack:** Next.js 16 (App Router, Turbopack), React 19, Node 24.22.3+, TypeScript, Tailwind CSS 3, shadcn/ui (Radix UI, trimmed set), React Hook Form + Zod 4, lucide-react icons, sonner toasts. Tests: Vitest and Playwright.
 
-**Data flow (current, verified):** components (`ProductsSection`, `CategoriesSection`, `SpecialOffersSection`) import static data **directly** from [data/products.ts](data/products.ts). [services/productService.ts](services/productService.ts) (`fetchCategories`, `fetchProducts`, …) exist but are **not used anywhere**. `productService.ts` also contains dead Supabase comments and SQL.
-**Target:** the redesign (phase R0) makes `productService.ts` the **only** way the UI gets data (`getCategories`, `listProducts`, `getProductBySlug`, …). Never import `data/*` from components after that. The Payload migration then swaps only the service function bodies.
+**Data flow:** components and routes get data **only** from [services/](services/) (`productService`, `settingsService`, `pageService`, `cartCheckService`, `orderService`; server-only, wrapped in `React.cache`). Never import `data/*` from components. The services read [data/placeholder/](data/placeholder/) today; the Payload migration (Phase 9) swaps only the service function bodies. Pure logic (catalogue filtering and sorting, cart maths, order schema, settings and page helpers) lives in [lib/](lib/) with no framework or data imports.
 
-**Orders (current):** the order form in [components/CartDrawer.tsx](components/CartDrawer.tsx) uses plain `useState` with HTML `required`. It has **no Zod validation and makes no service call**; it only shows a success toast and clears the cart. `submitOrder` in [services/orderService.ts](services/orderService.ts) is an unused mock, and `OrderData` is in [types/index.ts](types/index.ts). Redesign phase R7 rebuilds this with React Hook Form + Zod.
+**Orders:** [components/cart/RequestForm.tsx](components/cart/RequestForm.tsx) uses React Hook Form with the shared Zod schema in [lib/orders/schema.ts](lib/orders/schema.ts) and calls the `submitOrder` Server Action in [services/orderService.ts](services/orderService.ts). The server validates again and re-prices from its own data; the body is a mock until Phase 10.
 
-**Cart state:** React Context in [context/CartContext.tsx](context/CartContext.tsx) handles add, remove, update quantity, clear and the total. State is in memory only, with no localStorage persistence. It's displayed in `CartDrawer.tsx`.
+**Cart state:** React Context in [context/CartContext.tsx](context/CartContext.tsx) (reducer in [lib/cart/](lib/cart/)), saved in `localStorage` for 30 days from the last visit (`lib/cart/cartStorage.ts`). `CartCheckContext` checks the lines against current prices and availability; `CartUiContext` controls the drawer. It's shown in the drawer and on `/zahtev`.
 
-**Provider stack** ([app/layout.tsx](app/layout.tsx), a Server Component with `dynamic = "force-dynamic"`): [components/SiteProviders.tsx](components/SiteProviders.tsx) → `CartProvider` + toasters. When Payload is added, this stack must wrap **only the shop** (the `app/(site)/` route group), not the Payload admin.
+**Provider stack** ([app/(site)/layout.tsx](app/(site)/layout.tsx), the root layout of the shop route group, a Server Component with `dynamic = "force-dynamic"`; there is no `app/layout.tsx`, ADR-002): [components/SiteProviders.tsx](components/SiteProviders.tsx) → `CartProvider` → `CartCheckProvider` → `CartUiProvider` + the sonner `Toaster`. It wraps **only the shop**; the Payload admin gets its own `(payload)` route group in Phase 7.
 
-**Routing:** currently a single page. Everything renders in [app/page.tsx](app/page.tsx) with smooth-scroll navigation to `#hero`, `#categories`, `#products` and `#about`. The redesign moves to **multiple pages** (see the page map in the UI and design guidelines).
+**Routing:** multi-page, under `app/(site)/` (see the page map in the UI and design guidelines). Lists keep filters, sort and page in the URL (`?strana=2`). The catch-all `[...nepostojeca]` route sends unknown addresses to the Serbian `not-found.tsx`.
 
-**Components:** page sections live directly in [components/](components/) (`Navbar`, `HeroSection`, `AdBanner`, `SpecialOffersSection`, `CategoriesSection`, `ProductsSection`, `ProductCard`, `CartDrawer`, `Footer`). The shadcn/ui primitives (trimmed to about 20 in Phase 1a) are in [components/ui/](components/ui/). Don't edit those unless needed; prefer composing them. Helpers: [lib/utils.ts](lib/utils.ts) (`cn`), [hooks/](hooks/) (`use-toast`). The path alias `@/*` points to the project root.
+**Components:** grouped by area in [components/](components/): `layout/` (header, menu, footer, trust bar, breadcrumbs), `home/`, `listing/`, `product/`, `cart/`, `pages/` (info pages, contact block, map consent) and `seo/` (JSON-LD). The shadcn/ui primitives in use (`alert-dialog`, `button`, `sheet`, `sonner`) are in [components/ui/](components/ui/). Don't edit those unless needed; prefer composing them, and add a primitive with the shadcn CLI only when a feature needs it. Helpers: [lib/utils.ts](lib/utils.ts) (`cn`), [hooks/](hooks/) (`use-quantity-field`). Visitor text lives in [lib/messages/sr.ts](lib/messages/sr.ts). The path alias `@/*` points to the project root.
 
-**Styling:** HSL CSS variables in [styles/globals.css](styles/globals.css) drive the Tailwind theme in [tailwind.config.ts](tailwind.config.ts). The accent is orange `hsl(35 90% 50%)`, with a neutral "concrete" gray scale and the Roboto font. Dark mode is class-based. Custom animations: `fade-in`, `slide-in`, `accordion-down`, `accordion-up`. Use the existing tokens and classes; don't introduce new hard-coded colours. The full design system is in [SITE_DESCRIPTION.md](SITE_DESCRIPTION.md).
+**Styling:** HSL CSS variables in [styles/globals.css](styles/globals.css) drive the Tailwind theme in [tailwind.config.ts](tailwind.config.ts). The accent is orange `hsl(35 90% 50%)`, with a neutral "concrete" gray scale and the Roboto font. Dark mode is class-based. There are no custom animations (the `tailwindcss-animate` plugin serves the Sheet and dialog). Use the existing tokens and classes; don't introduce new hard-coded colours. The old Lovable design system is in [SITE_DESCRIPTION.md](SITE_DESCRIPTION.md); the guidelines below take priority.
 
 **Config notes:**
 - [next.config.ts](next.config.ts): a standard server build (no static export, no basePath, image optimisation on). `next build` doesn't lint, so run `npm run lint` yourself (CI does). `output: "standalone"` arrives with the Dockerfile in Phase 7b.
 - [tsconfig.json](tsconfig.json): `strict`, `noImplicitAny`, `strictNullChecks` and `noUnusedLocals` are on.
-- Every interactive component uses `'use client'`, a leftover from the Vite migration. Server Components aren't used yet. With Payload, fetch data on the server (Local API) and pass it down as props or as `initialData`.
+- Pages and layouts are Server Components that load data through the services; only interactive parts use `'use client'`. With Payload, keep fetching on the server (Local API) and pass data down as props.
 
 ## Payload migration: rules while implementing
 
@@ -179,11 +182,11 @@ The client will provide real photos and data later. Until then, placeholder data
 - At least **10 categories** and at least **10 products per category** (100+ products in total).
 - Include edge cases: products **without a photo** (to test the fallback), flagged "Nema na stanju", on promotion (with an old price), very long names, and different units and packaging.
 - Use clearly fake but realistic Serbian construction-material names. Use the 5 existing images in `public/images/` (reused per category) or neutral placeholders. Don't download copyrighted product photos.
-- Keep the placeholder data in one place (`data/products.ts` now, the Payload seed script later), so it can be swapped for real data easily.
+- Keep the placeholder data in one place (`data/placeholder/` now, the Payload seed script later), so it can be swapped for real data easily.
 
 ## Testing
 
-Vitest is installed (Phase 1a); Playwright is installed with Chromium, Firefox and WebKit projects, and its E2E specs start in Phase 2. The plan is:
+Vitest runs logic and component tests next to the code (`*.test.ts(x)`); Playwright runs the specs in [e2e/](e2e/) on Chromium, Firefox and WebKit (shell, flows for browse, search and filter, product, request, info, layout at 360/390/1280 px, axe accessibility and privacy). CI runs both. The plan is:
 
 - **Vitest** for logic: cart calculations, order validation, price and availability checks, and the Payload-to-UI type mapping.
 - **Playwright** for a few end-to-end flows: browse → filter → add to cart → submit order, plus a check of the out-of-stock state.
