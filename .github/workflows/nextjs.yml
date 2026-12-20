@@ -1,5 +1,7 @@
 # CI for the PREGMAT server app (plan §5, NFR-024). No deployment here: GitHub Pages and the static
 # export were removed in Phase 1a (ADR-006). The preview deployment job arrives in Phase 7b.
+# From Phase 7.1 the job has Postgres and Mailpit service containers: migrations, a schema drift check,
+# integration tests and the E2E test accounts use them. The build itself runs without DATABASE_URI.
 name: CI
 
 on:
@@ -18,10 +20,30 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: pregmat
+          POSTGRES_PASSWORD: pregmat_ci # gitleaks:allow (throwaway CI service container)
+          POSTGRES_DB: pregmat
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pregmat -d pregmat"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit
+        ports:
+          - 1025:1025
+          - 8025:8025
     env:
       APP_ENV: ci
       NEXT_TELEMETRY_DISABLED: "1"
+      SITE_URL: http://localhost:3000
       # Dummy values: check:build-secrets fails if either one ends up in the build output (NFR-012).
       PAYLOAD_SECRET: ci-dummy-payload-secret-not-real # gitleaks:allow (fake CI value)
       IP_HASH_SECRET: ci-dummy-ip-hash-secret-not-real # gitleaks:allow (fake CI value)
@@ -65,6 +87,41 @@ jobs:
       - name: Serbian UI texts, no "korpa" (NFR-020)
         run: npm run check:strings
 
+      # Plan §6 migration rule: an empty database gets the committed migrations, and a migration
+      # generated from the current config must come out empty (otherwise a schema change has no migration).
+      - name: Apply migrations to an empty database
+        env:
+          DATABASE_URI: postgres://pregmat:pregmat_ci@localhost:5432/pregmat # gitleaks:allow (CI service container)
+        run: npm run migrate
+
+      - name: Schema drift check (no uncommitted migration)
+        env:
+          DATABASE_URI: postgres://pregmat:pregmat_ci@localhost:5432/pregmat # gitleaks:allow (CI service container)
+        run: |
+          npx payload migrate:create ci-drift-check --skip-empty
+          # The same schema with S3 storage on (alwaysInsertFields), as on the preview and production hosts.
+          S3_BUCKET=ci-drift-check npx payload migrate:create ci-drift-check --skip-empty
+          if [ -n "$(git status --porcelain migrations)" ]; then
+            git status --porcelain migrations
+            echo "::error::The Payload config changed without a migration. Run npm run migrate:create -- <name> and commit it."
+            exit 1
+          fi
+
+      - name: Generated Payload files are current
+        run: |
+          npm run generate:types
+          npm run generate:importmap
+          if ! git diff --exit-code -- payload-types.ts "app/(payload)/admin/importMap.js"; then
+            echo "::error::Run npm run generate:types and npm run generate:importmap, then commit the result."
+            exit 1
+          fi
+
+      # Own database pregmat_int on the same server, created by tests/int/globalSetup.ts.
+      - name: Integration tests (Payload + Postgres)
+        env:
+          DATABASE_URI: postgres://pregmat:pregmat_ci@localhost:5432/pregmat # gitleaks:allow (CI service container)
+        run: npm run test:int
+
       - name: Restore Next.js build cache
         uses: actions/cache@v6
         with:
@@ -73,6 +130,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-
 
+      # Deliberately without DATABASE_URI: the build must never need the database (ADR-004, spike S3).
       - name: Build
         run: npm run build
 
@@ -106,8 +164,14 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium firefox webkit
 
-      # Playwright starts `npm run start` on the build above (playwright.config.ts, CI branch).
+      # Playwright starts `npm run start` on the build above (playwright.config.ts, CI branch);
+      # e2e/global-setup.ts first creates the Editor and Administrator test accounts.
       - name: E2E tests (Chromium, Firefox, WebKit)
+        env:
+          DATABASE_URI: postgres://pregmat:pregmat_ci@localhost:5432/pregmat # gitleaks:allow (CI service container)
+          SMTP_HOST: localhost
+          SMTP_PORT: "1025"
+          EMAIL_FROM: ci@pregmat.local
         run: npm run test:e2e
 
       # Traces of retried tests (trace: on-first-retry), so a CI-only failure can be diagnosed.

@@ -11,7 +11,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
 
-const SCAN_DIRS = ["app", "components", "lib/messages", "data/placeholder"];
+// cms/: the admin labels, help texts and validation messages the Editor sees (Phase 7, NFR-020).
+const SCAN_DIRS = ["app", "components", "cms", "lib/messages", "data/placeholder"];
 /** Folders whose every string is user-facing text. */
 const ALL_STRINGS_DIRS = ["lib/messages/", "data/placeholder/"];
 const EXTENSIONS = /\.(ts|tsx)$/;

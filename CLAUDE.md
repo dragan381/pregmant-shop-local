@@ -46,6 +46,11 @@ npm run check:strings  # Serbian UI text only, never "korpa" (NFR-020)
 npm run check:build-secrets  # No secret values in .next after a build
 npm run check:seo      # Crawls a running build (SEO_BASE_URL, default http://localhost:3000): titles, descriptions, one h1, lang, broken links
 npm run db:up          # Postgres (host port 5433) + Mailpit (SMTP 1025, UI http://localhost:8025); db:down stops them
+npm run migrate        # Apply Payload migrations (push is off); migrate:status lists them
+npm run migrate:create -- <name>  # New migration after a schema change in cms/ (CI fails on drift)
+npm run generate:types # Regenerate payload-types.ts; generate:importmap for the admin import map (CI checks both)
+npm run test:int       # Payload + Postgres integration tests in tests/int (own database pregmat_int, local only)
+npm run seed -- admin <email>     # Create an Administrator (asks for the password; run from PowerShell)
 ```
 
 - `lib/env.ts` validates the environment when the server starts (not during `next build`); `.env.example` lists every variable.

@@ -11,6 +11,8 @@ const baseURL = `http://localhost:${port}`;
  */
 export default defineConfig({
   testDir: "./e2e",
+  // Admin test accounts in the app's database (Phase 7.1; plan §5).
+  globalSetup: "./e2e/global-setup.ts",
   fullyParallel: true,
   forbidOnly: isCi,
   retries: isCi ? 1 : 0,
@@ -29,6 +31,8 @@ export default defineConfig({
     command: isCi ? `npm run start -- --port ${port}` : `npm run dev -- --port ${port}`,
     url: baseURL,
     reuseExistingServer: !isCi,
+    // Payload accepts the admin session cookie only from SITE_URL (csrf), so it follows the port.
+    env: { SITE_URL: baseURL },
     timeout: 180_000,
   },
 });

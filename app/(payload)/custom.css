@@ -1,0 +1,6 @@
+/* Admin-only styles (route group (payload), ADR-002). The site stylesheet never loads here. */
+
+/* One active locale (sr-Latn, NFR-021): the locale picker offers no choice, so hide it (spike S2). */
+.localizer {
+  display: none;
+}

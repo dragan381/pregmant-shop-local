@@ -5,8 +5,10 @@ import { z } from "zod";
  * `next build` with an empty environment still passes (the check runs from `instrumentation.ts`
  * at server start only). Error messages name variables, never their values.
  *
- * Payload-era variables (DATABASE_URI, PAYLOAD_SECRET, S3_*, SMTP_*) stay optional for local and CI
- * use until Phase 7; deployed environments (APP_ENV preview or production) must set the core ones.
+ * Payload variables (DATABASE_URI, PAYLOAD_SECRET, S3_*, SMTP_*) are optional for local and CI use
+ * (the public site does not read the database before Phase 9); deployed environments (APP_ENV
+ * preview or production) must set the core ones. PAYLOAD_SECRET, when set, has at least 32
+ * characters everywhere (NFR-012).
  * A production server (NODE_ENV=production, i.e. `next start`) without APP_ENV refuses to start, so a
  * forgotten APP_ENV can never skip these checks (fail closed, as FR-105).
  */
@@ -15,6 +17,9 @@ export const APP_ENVS = ["local", "ci", "preview", "production"] as const;
 export type AppEnv = (typeof APP_ENVS)[number];
 
 const DEPLOYED_ENVS: readonly AppEnv[] = ["preview", "production"];
+
+/** NFR-012: at least 32 random bytes' worth of characters, different per environment. */
+export const MIN_PAYLOAD_SECRET_LENGTH = 32;
 
 // An empty value in a .env file means "not set".
 const optional = <T extends z.ZodType>(schema: T) =>
@@ -31,7 +36,7 @@ const serverEnvSchema = z
 
     DATABASE_URI: text,
     DATABASE_URI_MIGRATE: text,
-    PAYLOAD_SECRET: text,
+    PAYLOAD_SECRET: optional(z.string().trim().min(MIN_PAYLOAD_SECRET_LENGTH)),
 
     S3_BUCKET: text,
     S3_ENDPOINT: httpUrl,
@@ -74,8 +79,15 @@ const serverEnvSchema = z
     if (env.APP_ENV && DEPLOYED_ENVS.includes(env.APP_ENV)) {
       requireVariable("SITE_URL");
       requireVariable("DATABASE_URI");
+      requireVariable("PAYLOAD_SECRET");
       requireVariable("IP_HASH_SECRET");
       requireVariable("TRUSTED_IP_HEADER");
+    }
+
+    // A deployed environment must run a production build: `next dev` would expose dev-only CSP
+    // relaxations, stack traces and unminified code (Phase 7.1).
+    if (env.APP_ENV && DEPLOYED_ENVS.includes(env.APP_ENV) && env.NODE_ENV !== "production") {
+      ctx.addIssue({ code: "custom", path: ["NODE_ENV"], message: "must be production" });
     }
 
     // The rate-limit bypass for load scripts exists on preview only (plan §2.4).

@@ -11,6 +11,9 @@ out/
 dist/
 dist-ssr/
 
+# ─── Payload uploads on local disk (development; S3 elsewhere) ───────────────
+/media/
+
 # ─── Production build artifacts ──────────────────────────────────────────────
 build/
 

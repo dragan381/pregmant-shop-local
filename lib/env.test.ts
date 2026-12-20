@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EnvValidationError, parseServerEnv } from "./env";
 
 const deployedBase = {
+  NODE_ENV: "production",
+  PAYLOAD_SECRET: "fake-payload-secret-32-characters", // gitleaks:allow (fake fixture)
   SITE_URL: "https://preview.example.test",
   DATABASE_URI: "postgres://db.example.test:5432/app",
   IP_HASH_SECRET: "fake-value",
@@ -40,13 +42,33 @@ describe("parseServerEnv", () => {
   });
 
   it.each(["preview", "production"])("requires the core variables when APP_ENV=%s", (appEnv) => {
-    expect(variablesOf({ APP_ENV: appEnv })).toEqual([
+    expect(variablesOf({ APP_ENV: appEnv, NODE_ENV: "production" })).toEqual([
       "DATABASE_URI",
       "IP_HASH_SECRET",
+      "PAYLOAD_SECRET",
       "SITE_URL",
       "TRUSTED_IP_HEADER",
     ]);
     expect(parseServerEnv({ APP_ENV: appEnv, ...deployedBase }).APP_ENV).toBe(appEnv);
+  });
+
+  it.each(["preview", "production"])("refuses APP_ENV=%s outside a production build", (appEnv) => {
+    expect(variablesOf({ ...deployedBase, APP_ENV: appEnv, NODE_ENV: "development" })).toEqual(["NODE_ENV"]);
+    expect(variablesOf({ ...deployedBase, APP_ENV: appEnv, NODE_ENV: undefined })).toEqual(["NODE_ENV"]);
+  });
+
+  it("requires a PAYLOAD_SECRET of at least 32 characters wherever it is set (NFR-012)", () => {
+    expect(variablesOf({ APP_ENV: "local", PAYLOAD_SECRET: "x".repeat(31) })).toEqual(["PAYLOAD_SECRET"]);
+    expect(parseServerEnv({ APP_ENV: "local", PAYLOAD_SECRET: "x".repeat(32) }).PAYLOAD_SECRET).toHaveLength(32);
+    expect(parseServerEnv({ APP_ENV: "local" }).PAYLOAD_SECRET).toBeUndefined();
+  });
+
+  it("rejects a pre-launch password under 16 characters and accepts an unset one (FR-105)", () => {
+    expect(variablesOf({ ...deployedBase, APP_ENV: "preview", PRELAUNCH_PASSWORD: "x".repeat(15) })).toEqual([
+      "PRELAUNCH_PASSWORD",
+    ]);
+    // Unset while protection is active: the app starts and proxy.ts (Phase 7b) answers 401 to everything.
+    expect(parseServerEnv({ ...deployedBase, APP_ENV: "preview" }).PRELAUNCH_PASSWORD).toBeUndefined();
   });
 
   it("refuses a production server without APP_ENV (fail closed) but not a dev server", () => {
@@ -113,6 +135,8 @@ describe("getServerEnv and assertServerEnvOrExit", () => {
 
   it("exits with code 1 and logs only variable names when the environment is invalid", async () => {
     vi.stubEnv("APP_ENV", "production");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PAYLOAD_SECRET", "fake-payload-secret-32-characters"); // gitleaks:allow (fake fixture)
     vi.stubEnv("DATABASE_URI", "postgres://user:very-secret@db/app"); // gitleaks:allow (fake fixture)
     vi.stubEnv("SITE_URL", "");
     vi.stubEnv("IP_HASH_SECRET", "");

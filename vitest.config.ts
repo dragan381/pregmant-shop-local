@@ -10,7 +10,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["**/*.test.{ts,tsx}"],
-    exclude: ["node_modules/**", ".next/**", "out/**", "e2e/**", "wordpress-migration/**"],
+    // tests/int needs Postgres: `npm run test:int` (vitest.int.config.ts).
+    exclude: ["node_modules/**", ".next/**", "out/**", "e2e/**", "tests/int/**", "wordpress-migration/**"],
     coverage: {
       provider: "v8",
       include: ["lib/**"],
