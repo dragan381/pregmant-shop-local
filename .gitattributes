@@ -1,0 +1,4 @@
+# Payload rewrites these generated files with LF line endings on every `npm run dev` or build.
+# Keeping them LF in the working tree stops them showing as modified under core.autocrlf=true.
+app/(payload)/admin/importMap.js text eol=lf
+payload-types.ts text eol=lf
