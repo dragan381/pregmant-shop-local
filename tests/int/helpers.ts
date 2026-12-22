@@ -17,8 +17,22 @@ export type SessionUser = User & { collection: "users" };
 
 /** Removes every record the tests can create, so each file starts from an empty database. */
 export async function resetDatabase(payload: Payload): Promise<void> {
-  for (const collection of ["products", "categories", "pages", "media", "users"] as const) {
-    await payload.delete({ collection, where: { id: { exists: true } }, overrideAccess: true });
+  // FR-111 refuses a category that still has subcategories, so subcategories go first (as in seed reset).
+  const steps = [
+    ["products", {}],
+    ["categories", { parent: { exists: true } }],
+    ["categories", {}],
+    ["pages", {}],
+    ["media", {}],
+    ["users", {}],
+  ] as const;
+  for (const [collection, where] of steps) {
+    const { errors } = await payload.delete({
+      collection,
+      where: { and: [{ id: { exists: true } }, where] },
+      overrideAccess: true,
+    });
+    if (errors.length > 0) throw new Error(`resetDatabase: ${collection}: ${errors.map((e) => e.message).join("; ")}`);
   }
 }
 

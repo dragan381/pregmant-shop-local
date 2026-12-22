@@ -5,6 +5,15 @@ import { isStaff, publishedOnly } from "../access";
 import { restrictedEditor } from "../editor";
 import { select, type SelectFieldSingleValidation } from "payload/shared";
 import { ADMIN_GROUPS, isTestDataField, validateTwoDecimals, validateWholeRsd } from "../fields/shared";
+import {
+  cleanBrandValue,
+  draftOnDuplicate,
+  duplicateSku,
+  MAX_SKU_LENGTH,
+  prepareProduct,
+  validateBrand,
+} from "../hooks/products";
+import { emptySlugOnDuplicate } from "../hooks/slug";
 
 /** FR-026: a package quantity is only useful with its unit (the site divides the price by it). */
 const validatePackageQtyUnit: SelectFieldSingleValidation = async (value, options) => {
@@ -19,9 +28,8 @@ export const IMAGE_HINT = "Preporučeno najmanje 1200 px na dužoj strani, beli 
 
 /**
  * Products (FR-076, ADR-005). No stock quantity: only the "Nema na stanju" switch (BR-003).
- * Customer texts are localizable with only sr-Latn active (NFR-021). The šifra uniqueness check, the
- * slug, search text and alt-text hooks (FR-077, FR-110, FR-139, BR-022) arrive in Phase 7.2; the
- * hidden `skuKey` and `searchText` columns exist from the first migration so that phase adds none.
+ * Customer texts are localizable with only sr-Latn active (NFR-021). `prepareProduct` derives the
+ * šifra key, slug, search text and empty alt texts on every save (FR-077, FR-110, FR-139, ADR-005).
  */
 export const Products: CollectionConfig = {
   slug: "products",
@@ -33,6 +41,11 @@ export const Products: CollectionConfig = {
     defaultColumns: ["name", "sku", "price", "unit", "outOfStock", "status"],
     listSearchableFields: ["name", "sku", "searchText"],
     pagination: { defaultLimit: 50 },
+    // FR-080: the raw JSON view is a technical screen.
+    hideAPIURL: true,
+  },
+  hooks: {
+    beforeChange: [prepareProduct],
   },
   access: {
     read: publishedOnly,
@@ -46,7 +59,8 @@ export const Products: CollectionConfig = {
       type: "text",
       label: "Šifra",
       required: true,
-      maxLength: 40,
+      maxLength: MAX_SKU_LENGTH,
+      hooks: { beforeDuplicate: [duplicateSku] },
       admin: { description: "Ne menjajte šifru posle objave; slike i zahtevi se vezuju za nju." },
     },
     {
@@ -72,6 +86,8 @@ export const Products: CollectionConfig = {
       type: "text",
       label: "Brend",
       maxLength: MAX_BRAND_LENGTH,
+      hooks: { beforeValidate: [cleanBrandValue] },
+      validate: validateBrand,
       admin: { description: "Opciono. Upišite brend uvek istim nazivom (npr. Ceresit), bez zareza." },
     },
     {
@@ -260,6 +276,7 @@ export const Products: CollectionConfig = {
       required: true,
       defaultValue: "objavljen",
       index: true,
+      hooks: { beforeDuplicate: [draftOnDuplicate] },
       options: [
         { value: "objavljen", label: "Objavljen" },
         { value: "nacrt", label: "Nacrt" },
@@ -283,11 +300,12 @@ export const Products: CollectionConfig = {
       unique: true,
       index: true,
       maxLength: 200,
+      hooks: { beforeDuplicate: [emptySlugOnDuplicate] },
       admin: { position: "sidebar", description: "Ostavite prazno: popuniće se iz naziva i brenda." },
     },
-    // ADR-005: normalised name, brand and šifra for search (filled by a Phase 7.2 hook).
+    // ADR-005: normalised name, brand and šifra for search (filled by `prepareProduct`).
     { name: "searchText", type: "text", index: true, admin: { hidden: true } },
-    // BR-011: the šifra in lower case, unique, so "CEM-050" and "cem-050" collide (Phase 7.2 hook).
+    // BR-011: the šifra in lower case, unique, so "CEM-050" and "cem-050" collide (`prepareProduct`).
     { name: "skuKey", type: "text", unique: true, index: true, admin: { hidden: true } },
     isTestDataField,
   ],

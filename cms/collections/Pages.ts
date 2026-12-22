@@ -17,6 +17,7 @@ export const Pages: CollectionConfig = {
     useAsTitle: "title",
     defaultColumns: ["title", "slug", "updatedAt"],
     description: "Informativne i pravne stranice sajta. Možete menjati naslov i tekst; adrese stranica su stalne.",
+    hideAPIURL: true,
   },
   access: {
     read: anyone,

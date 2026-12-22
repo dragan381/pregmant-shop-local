@@ -22,7 +22,7 @@ function httpsLink(value: string | null | undefined): true | string {
 export const SiteSettings: GlobalConfig = {
   slug: "siteSettings",
   label: "Podešavanja sajta",
-  admin: { group: ADMIN_GROUPS.settings },
+  admin: { group: ADMIN_GROUPS.settings, hideAPIURL: true },
   access: { read: anyone, update: isStaff },
   fields: [
     {

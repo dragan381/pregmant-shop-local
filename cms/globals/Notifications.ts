@@ -9,7 +9,7 @@ import { ADMIN_GROUPS } from "../fields/shared";
 export const Notifications: GlobalConfig = {
   slug: "notifications",
   label: "Obaveštenja",
-  admin: { group: ADMIN_GROUPS.settings },
+  admin: { group: ADMIN_GROUPS.settings, hideAPIURL: true },
   access: { read: isStaff, update: isStaff },
   fields: [
     {

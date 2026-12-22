@@ -2,6 +2,8 @@ import type { CollectionConfig, Where } from "payload";
 import { CATEGORY_ICONS, type CategoryIcon } from "../../lib/catalog/types";
 import { anyone, isStaff } from "../access";
 import { ADMIN_GROUPS, isTestDataField } from "../fields/shared";
+import { blockCategoryDelete, prepareCategory } from "../hooks/categories";
+import { emptySlugOnDuplicate } from "../hooks/slug";
 
 const ICON_LABELS: Record<CategoryIcon, string> = {
   cement: "Cement",
@@ -17,8 +19,9 @@ const ICON_LABELS: Record<CategoryIcon, string> = {
 };
 
 /**
- * Categories and subcategories (FR-075, FR-137, at most two levels). The level check, the slug
- * builder and the delete guard (FR-110, FR-111, FR-137) are hooks added in Phase 7.2.
+ * Categories and subcategories (FR-075, FR-137, at most two levels). Hooks check the levels, build
+ * a missing slug and refuse to delete a category that still has products or subcategories
+ * (FR-110, FR-111, FR-137).
  */
 export const Categories: CollectionConfig = {
   slug: "categories",
@@ -30,6 +33,11 @@ export const Categories: CollectionConfig = {
     defaultColumns: ["name", "parent", "sortOrder"],
     listSearchableFields: ["name", "slug"],
     description: "Glavne kategorije i njihove podkategorije (najviše dva nivoa).",
+    hideAPIURL: true,
+  },
+  hooks: {
+    beforeChange: [prepareCategory],
+    beforeDelete: [blockCategoryDelete],
   },
   access: {
     read: anyone,
@@ -100,6 +108,7 @@ export const Categories: CollectionConfig = {
       unique: true,
       index: true,
       maxLength: 120,
+      hooks: { beforeDuplicate: [emptySlugOnDuplicate] },
       admin: {
         position: "sidebar",
         description: "Deo adrese stranice, npr. cement-i-malteri. Ostavite prazno i popuniće se iz naziva.",

@@ -19,6 +19,7 @@ export const PromoBanner: GlobalConfig = {
   admin: {
     group: ADMIN_GROUPS.content,
     description: "Baner na početnoj strani. Kada nije uključen ili mu je istekao datum, ne prikazuje se.",
+    hideAPIURL: true,
   },
   access: { read: anyone, update: isStaff },
   fields: [

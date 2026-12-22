@@ -45,6 +45,7 @@ export const Media: CollectionConfig = {
     group: ADMIN_GROUPS.catalog,
     description: `Fotografije proizvoda i kategorija (JPG, PNG ili WebP) i PDF dokumenti, do 10 MB. ${IMAGE_HINT}`,
     defaultColumns: ["filename", "mimeType", "filesize", "updatedAt"],
+    hideAPIURL: true,
   },
   access: {
     read: anyone,

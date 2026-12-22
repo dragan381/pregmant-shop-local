@@ -63,6 +63,7 @@ export const Users: CollectionConfig = {
     useAsTitle: "email",
     defaultColumns: ["email", "name", "role"],
     hidden: ({ user }) => user?.role !== "admin",
+    hideAPIURL: true,
   },
   access: {
     admin: ({ req }) => isStaffUser(req.user),

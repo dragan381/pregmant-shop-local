@@ -43,6 +43,12 @@ export default buildConfig({
     // Gravatar would be a third-party request (spike S9, NFR-013).
     avatar: "default",
     importMap: { baseDir: dirname },
+    components: {
+      // FR-073: a labelled "Odjava" at the top right of every page (visible on phones without
+      // opening the menu), and the same label instead of Payload's bare icon in the side menu.
+      actions: [{ path: "/cms/components/LogoutButton#LogoutButton", clientProps: { placement: "header" } }],
+      logout: { Button: { path: "/cms/components/LogoutButton#LogoutButton", clientProps: { placement: "nav" } } },
+    },
     meta: {
       titleSuffix: " – PREGMAT administracija",
       // Replaces Payload's English defaults; "off" also disables the public /api/og image endpoint.

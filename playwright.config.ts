@@ -11,8 +11,10 @@ const baseURL = `http://localhost:${port}`;
  */
 export default defineConfig({
   testDir: "./e2e",
-  // Admin test accounts in the app's database (Phase 7.1; plan §5).
+  // Admin test accounts and pages in the app's database (Phases 7.1, 7.2; plan §5).
   globalSetup: "./e2e/global-setup.ts",
+  // Removes the per-browser test pages again (Phase 7.2).
+  globalTeardown: "./e2e/global-teardown.ts",
   fullyParallel: true,
   forbidOnly: isCi,
   retries: isCi ? 1 : 0,

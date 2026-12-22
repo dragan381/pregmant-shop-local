@@ -32,4 +32,15 @@ describe("uniqueSlug (FR-110)", () => {
   it("falls back to a fixed word when nothing usable remains", () => {
     expect(uniqueSlug("!!!", () => false)).toBe("proizvod");
   });
+
+  it("uses the given fallback word", () => {
+    expect(uniqueSlug("!!!", () => false, { fallback: "kategorija" })).toBe("kategorija");
+  });
+
+  it("cuts a long slug at a hyphen so the field limit holds with a number added", () => {
+    const name = `${"betonski blok ".repeat(16)}Ceresit`;
+    const slug = uniqueSlug(name, (candidate) => !candidate.match(/-\d+$/), { maxLength: 200 });
+    expect(slug.length).toBeLessThanOrEqual(200);
+    expect(slug).toMatch(/^betonski-blok-.*-blok-2$/);
+  });
 });
