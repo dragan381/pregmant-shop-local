@@ -22,7 +22,9 @@ export default defineConfig({
   reporter: isCi ? [["github"], ["list"]] : "list",
   use: {
     baseURL,
-    trace: "on-first-retry",
+    // CI keeps the trace of every failed attempt, so a one-off failure (such as a Firefox admin
+    // stall) can be diagnosed even when the retry passes or fails differently.
+    trace: isCi ? "retain-on-failure" : "on-first-retry",
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

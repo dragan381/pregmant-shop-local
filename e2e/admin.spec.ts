@@ -119,7 +119,9 @@ test.describe("info pages (US-016, FR-099, FR-141)", () => {
 
     const title = page.locator("#field-title");
     await waitForHydration(title);
-    const newTitle = `${testPage.title} izmenjena`;
+    // Unique per attempt: the global setup resets the title once per run, so a retry (or a repeat)
+    // would type the title the earlier attempt already saved, leave the form clean and never save.
+    const newTitle = `${testPage.title} izmenjena ${Date.now()}`;
     await title.fill(newTitle);
     const saved = page.waitForResponse(
       (response) => response.url().includes("/api/pages/") && response.request().method() !== "GET",

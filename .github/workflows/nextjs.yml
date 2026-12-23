@@ -176,9 +176,11 @@ jobs:
           EMAIL_FROM: ci@pregmat.local
         run: npm run test:e2e
 
-      # Traces of retried tests (trace: on-first-retry), so a CI-only failure can be diagnosed.
+      # Traces of failed attempts (trace: retain-on-failure in CI), so a CI-only failure can be
+      # diagnosed. Also when the retry passed (a flaky test): test-results/ then holds only the
+      # failed attempt, and is empty when nothing failed.
       - name: Upload Playwright results
-        if: failure()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: playwright-results
