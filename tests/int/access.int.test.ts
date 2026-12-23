@@ -455,14 +455,14 @@ describe("REST API surface (NFR-049, NFR-051; Phase 7.3)", () => {
 
   it("refuses anonymous visitors the user list and account creation", async () => {
     expect((await rest("GET", "/api/users")).status).toBe(403);
-    const created = await rest("POST", "/api/users", { json: { email: "napadac@test.pregmat.local", password: "lozinka-duga-123" } });
+    const created = await rest("POST", "/api/users", { json: { email: "napadac@test.pregmat.local", password: "lozinka-duga-123" } }); // gitleaks:allow (test-only value)
     expect(created.status).toBe(403);
     expect((await payload.count({ collection: "users", where: { email: { equals: "napadac@test.pregmat.local" } }, overrideAccess: true })).totalDocs).toBe(0);
   });
 
   it("makes /api/users/first-register unusable once an account exists", async () => {
     const response = await rest("POST", "/api/users/first-register", {
-      json: { email: "drugi-admin@test.pregmat.local", password: "lozinka-duga-123", "confirm-password": "lozinka-duga-123" },
+      json: { email: "drugi-admin@test.pregmat.local", password: "lozinka-duga-123", "confirm-password": "lozinka-duga-123" }, // gitleaks:allow (test-only value)
     });
     expect(response.status).toBe(403);
     expect((await payload.count({ collection: "users", where: { email: { equals: "drugi-admin@test.pregmat.local" } }, overrideAccess: true })).totalDocs).toBe(0);

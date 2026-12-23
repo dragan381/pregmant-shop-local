@@ -53,7 +53,7 @@ const FORCED_ERRORS: { name: string; send: () => Promise<Response> }[] = [
     },
   },
   { name: "unknown global", send: () => rest("GET", "/api/globals/nepostojeci") },
-  { name: "Editor creates an account", send: () => rest("POST", "/api/users", { headers: jwt(token), json: { email: "x@test.pregmat.local", password: "lozinka-duga-12" } }) },
+  { name: "Editor creates an account", send: () => rest("POST", "/api/users", { headers: jwt(token), json: { email: "x@test.pregmat.local", password: "lozinka-duga-12" } }) }, // gitleaks:allow (test-only value)
   { name: "category delete refused (409)", send: () => rest("DELETE", `/api/categories/${categoryId}`, { headers: jwt(token) }) },
   { name: "PUT without an id", send: () => rest("PUT", "/api/products", { headers: jwt(token), json: {} }) },
   {

@@ -1,0 +1,6 @@
+# Test-only passwords in commit 2606731 (Phase 7.3), marked gitleaks:allow afterwards.
+# Listed here so a full-history scan (manual run) passes too.
+2606731fa283154b37c093a576fc44561bee76d9:tests/int/access.int.test.ts:generic-api-key:458
+2606731fa283154b37c093a576fc44561bee76d9:tests/int/access.int.test.ts:generic-api-key:465
+2606731fa283154b37c093a576fc44561bee76d9:tests/int/errors.int.test.ts:generic-api-key:56
+2606731fa283154b37c093a576fc44561bee76d9:tests/int/login-limit.int.test.ts:generic-api-key:18

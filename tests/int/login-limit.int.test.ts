@@ -15,7 +15,7 @@ resetServerEnvCache();
 let payload: Payload;
 let editor: SessionUser;
 
-const login = (headers: Record<string, string>, email = "nepoznat@test.pregmat.local", password = "pogresna-lozinka-1") =>
+const login = (headers: Record<string, string>, email = "nepoznat@test.pregmat.local", password = "pogresna-lozinka-1") => // gitleaks:allow (test-only value)
   rest("POST", "/api/users/login", { headers, json: { email, password } });
 
 async function useUpLimit(headers: Record<string, string>) {
