@@ -25,6 +25,7 @@ export async function resetDatabase(payload: Payload): Promise<void> {
     ["pages", {}],
     ["media", {}],
     ["users", {}],
+    ["login_attempts", {}],
   ] as const;
   for (const [collection, where] of steps) {
     const { errors } = await payload.delete({

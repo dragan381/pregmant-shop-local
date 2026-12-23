@@ -7,9 +7,11 @@ import { rsLatin } from "@payloadcms/translations/languages/rsLatin";
 import { buildConfig } from "payload";
 import sharp from "sharp";
 import { Categories } from "./cms/collections/Categories";
+import { LoginAttempts } from "./cms/collections/LoginAttempts";
 import { Media } from "./cms/collections/Media";
 import { Pages } from "./cms/collections/Pages";
 import { Products } from "./cms/collections/Products";
+import { SystemFlags } from "./cms/collections/SystemFlags";
 import { Users } from "./cms/collections/Users";
 import { restrictedEditor } from "./cms/editor";
 import { Notifications } from "./cms/globals/Notifications";
@@ -38,10 +40,15 @@ export default buildConfig({
   cors: [siteUrl],
   secret: env("PAYLOAD_SECRET") ?? "",
   telemetry: false,
+  // NFR-046: error responses never carry a stack trace (Payload adds one only with debug on).
+  debug: false,
   admin: {
     user: Users.slug,
     // Gravatar would be a third-party request (spike S9, NFR-013).
     avatar: "default",
+    // Phase 7.3 D5: a fixed light theme. Payload then renders no inline theme script, so the admin
+    // runs under the same strict nonce CSP as the shop (NFR-038); light is the project's theme.
+    theme: "light",
     importMap: { baseDir: dirname },
     components: {
       // FR-073: a labelled "Odjava" at the top right of every page (visible on phones without
@@ -57,7 +64,7 @@ export default buildConfig({
       openGraph: { siteName: "PREGMAT administracija", description: "Administracija sajta PREGMAT" },
     },
   },
-  collections: [Products, Categories, Media, Pages, Users],
+  collections: [Products, Categories, Media, Pages, Users, LoginAttempts, SystemFlags],
   globals: [SiteSettings, PromoBanner, Notifications],
   editor: restrictedEditor,
   // NFR-051: no GraphQL endpoint or playground.

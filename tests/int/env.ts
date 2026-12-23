@@ -26,5 +26,8 @@ export function loadIntEnv(): { databaseUri: string; adminUri: string } {
   process.env.DATABASE_URI = url.toString();
   // Mail from Payload (e.g. password resets) goes to the console, not to Mailpit, in these tests.
   delete process.env.SMTP_HOST;
+  // The login limit (Phase 7.3) needs both; test values when .env.local has none.
+  process.env.IP_HASH_SECRET ||= "int-test-ip-hash-secret"; // gitleaks:allow (test-only value)
+  process.env.TRUSTED_IP_HEADER ||= "x-forwarded-for";
   return { databaseUri: url.toString(), adminUri: adminUrl.toString() };
 }

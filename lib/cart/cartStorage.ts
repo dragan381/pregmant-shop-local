@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../zod";
 import { isValidQuantity } from "@/lib/catalog/format";
 import { UNITS } from "@/lib/catalog/types";
 import { MAX_CART_LINES } from "./cartReducer";

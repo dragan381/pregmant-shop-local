@@ -6,6 +6,7 @@ import {
 } from "payload";
 import { adminOrSelf, isAdmin, isAdminField, isStaffUser } from "../access";
 import { ADMIN_GROUPS } from "../fields/shared";
+import { limitAuthAttempts } from "../hooks/loginLimit";
 
 /** NFR-010. */
 export const MIN_PASSWORD_LENGTH = 12;
@@ -57,6 +58,9 @@ export const Users: CollectionConfig = {
   auth: {
     maxLoginAttempts: 5,
     lockTime: 10 * 60 * 1000,
+    // NFR-039, spike S9: Payload sets no Secure flag by default. Secure wherever the site runs on
+    // HTTPS (preview, production); plain-http local and CI runs could not keep the cookie otherwise.
+    cookies: { secure: (process.env.SITE_URL ?? "").trim().startsWith("https://"), sameSite: "Lax" },
   },
   admin: {
     group: ADMIN_GROUPS.administration,
@@ -75,7 +79,7 @@ export const Users: CollectionConfig = {
     unlock: isAdmin,
   },
   hooks: {
-    beforeOperation: [checkResetPasswordLength],
+    beforeOperation: [limitAuthAttempts, checkResetPasswordLength],
     beforeValidate: [checkPasswordLength, firstUserIsAdmin],
   },
   fields: [

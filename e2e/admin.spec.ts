@@ -1,10 +1,11 @@
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { ADMIN_NAV, headerLogout, loginToAdmin, waitForHydration } from "./adminSupport";
 import { DESKTOP_VIEWPORT, PHONE_VIEWPORT } from "./support";
-import { E2E_PASSWORD, E2E_USERS, editorFor, testPageFor } from "./users";
+import { E2E_USERS, editorFor, testPageFor } from "./users";
 
 /**
  * The Payload admin as the Editor sees it (US-012, US-013, US-016; FR-073, FR-074, FR-079, FR-080,
@@ -13,13 +14,11 @@ import { E2E_PASSWORD, E2E_USERS, editorFor, testPageFor } from "./users";
  * One login per browser, shared by every test of this file (serial, one worker per browser), with
  * one Editor account per browser (`editorFor`): concurrent logins to one account race on Payload's
  * session list and log each other out, and the Phase 7.3 login limit (20 per 10 minutes per IP)
- * must not be reached by a test run. Only the last test logs in again. The admin's first compile
+ * must not be reached by a test run (the global setup empties its counter). Only the last test logs in again. The admin's first compile
  * under `npm run dev` is slow, hence the long timeouts.
  */
 
 test.describe.configure({ mode: "serial", timeout: 120_000 });
-
-const ADMIN_NAV = { timeout: 60_000 };
 
 /** The menu entries FR-074 allows the Editor (orders join in Phase 10). */
 const EDITOR_MENU = [
@@ -49,22 +48,8 @@ test.afterAll(async () => {
   await context?.close();
 });
 
-/**
- * Retried as a whole: under the dev server with three browsers, WebKit occasionally fails the login
- * post itself ("Load failed"). An attempt that did log in is detected and not repeated.
- */
 async function loginAsEditor(target: Page, email: string): Promise<void> {
-  await expect(async () => {
-    await target.goto("/admin/login", ADMIN_NAV);
-    if (/\/admin\/?$/.test(new URL(target.url()).pathname)) return; // already logged in
-    const submit = target.getByRole("button", { name: "Prijava" });
-    await waitForHydration(submit);
-    await target.locator("#field-email").fill(email);
-    await target.locator("#field-password").fill(E2E_PASSWORD);
-    await submit.click();
-    await target.waitForURL(/\/admin\/?$/, { timeout: 30_000 });
-  }).toPass({ timeout: 100_000 });
-  await expect(headerLogout(target)).toBeVisible(ADMIN_NAV);
+  await loginToAdmin(target, email);
 }
 
 /**
@@ -76,9 +61,6 @@ async function apiHeaders(): Promise<Record<string, string>> {
   if (token === undefined) throw new Error("No admin session cookie: the shared login failed.");
   return { Authorization: `JWT ${token}` };
 }
-
-/** The "Odjava" button in the page header, found by its accessible name. */
-const headerLogout = (target: Page): Locator => target.getByRole("banner").getByRole("link", { name: "Odjava" });
 
 test.describe("Editor login and menu (US-012)", () => {
   test("shows a Serbian admin with only the Editor's sections", async () => {
@@ -168,12 +150,13 @@ test.describe("Editor adds a product with a 6 MB photo (US-013, FR-079)", () => 
   test.afterAll(async () => {
     if (page === undefined || sku === undefined) return;
     const headers = await apiHeaders();
-    // Also after a failure: the product by šifra, then the upload by its file name (named after the
-    // šifra, so a photo that never reached a saved product is found too), then the category.
+    // Also after a failure: the product by šifra, then the upload by the name it was uploaded with
+    // (named after the šifra, so a photo that never reached a saved product is found too; the
+    // stored name is random since Phase 7.3), then the category.
     const products = await page.request.get(`/api/products?where[sku][equals]=${sku}&depth=0&limit=10`, { headers });
     const { docs } = (await products.json()) as { docs: { id: number }[] };
     for (const product of docs) await page.request.delete(`/api/products/${product.id}`, { headers });
-    const media = await page.request.get(`/api/media?where[filename][like]=${sku.toLowerCase()}&depth=0&limit=10`, {
+    const media = await page.request.get(`/api/media?where[originalFilename][like]=${sku}&depth=0&limit=10`, {
       headers,
     });
     const { docs: files } = (await media.json()) as { docs: { id: number }[] };
@@ -284,16 +267,6 @@ test.describe("Odjava (FR-073)", () => {
     });
   }
 });
-
-/**
- * Resolves once React (19.3) has hydrated the element: React attaches a `__reactProps$…` object to
- * each DOM node it owns. An internal detail, so recheck it when React is upgraded.
- */
-async function waitForHydration(locator: Locator): Promise<void> {
-  await expect
-    .poll(() => locator.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps"))), ADMIN_NAV)
-    .toBe(true);
-}
 
 /** A JPEG of 6–9 MB (random pixels do not compress), written to a temp folder as `fileName`. */
 async function sixMegabytePhoto(fileName: string): Promise<string> {

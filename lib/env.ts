@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 /**
  * Server environment (plan §2.4 variable matrix). Validated once per process, lazily, so that
@@ -7,7 +7,8 @@ import { z } from "zod";
  *
  * Payload variables (DATABASE_URI, PAYLOAD_SECRET, S3_*, SMTP_*) are optional for local and CI use
  * (the public site does not read the database before Phase 9); deployed environments (APP_ENV
- * preview or production) must set the core ones. PAYLOAD_SECRET, when set, has at least 32
+ * preview or production) must set the core ones. IP_HASH_SECRET and TRUSTED_IP_HEADER are required
+ * on every running server from Phase 7.3 (login limit). PAYLOAD_SECRET, when set, has at least 32
  * characters everywhere (NFR-012).
  * A production server (NODE_ENV=production, i.e. `next start`) without APP_ENV refuses to start, so a
  * forgotten APP_ENV can never skip these checks (fail closed, as FR-105).
@@ -80,6 +81,19 @@ const serverEnvSchema = z
       requireVariable("SITE_URL");
       requireVariable("DATABASE_URI");
       requireVariable("PAYLOAD_SECRET");
+      // The Secure cookie flag and upgrade-insecure-requests follow SITE_URL (NFR-039, Phase 7.3).
+      if (env.SITE_URL !== undefined && !env.SITE_URL.startsWith("https://")) {
+        ctx.addIssue({ code: "custom", path: ["SITE_URL"], message: "must be https" });
+      }
+      if (env.IP_HASH_SECRET !== undefined && env.IP_HASH_SECRET.length < MIN_PAYLOAD_SECRET_LENGTH) {
+        ctx.addIssue({ code: "custom", path: ["IP_HASH_SECRET"], message: "too short" });
+      }
+    }
+
+    // Phase 7.3: the login limit (NFR-042, NFR-050) hashes the client address on every running
+    // server, so a configured environment or any `next dev`/`next start` needs both. Unit tests and
+    // `next build` (no APP_ENV, NODE_ENV test or unset) do not.
+    if (env.APP_ENV !== undefined || env.NODE_ENV === "development" || env.NODE_ENV === "production") {
       requireVariable("IP_HASH_SECRET");
       requireVariable("TRUSTED_IP_HEADER");
     }
@@ -127,6 +141,11 @@ let cachedEnv: ServerEnv | undefined;
 export function getServerEnv(): ServerEnv {
   cachedEnv ??= parseServerEnv(process.env);
   return cachedEnv;
+}
+
+/** Tests only: the next `getServerEnv()` reads `process.env` again. */
+export function resetServerEnvCache(): void {
+  cachedEnv = undefined;
 }
 
 /**

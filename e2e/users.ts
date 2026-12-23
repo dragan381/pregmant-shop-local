@@ -15,6 +15,11 @@ export function editorFor(browser: string): { email: string; role: "editor" } {
   return { email: `e2e-urednik-${browser}@test.pregmat.local`, role: "editor" };
 }
 
+/** One more Editor per browser for `headers.spec.ts`, which runs next to `admin.spec.ts` (Phase 7.3). */
+export function cspEditorFor(browser: string): { email: string; role: "editor" } {
+  return { email: `e2e-csp-${browser}@test.pregmat.local`, role: "editor" };
+}
+
 export const E2E_USERS = {
   admin: { email: "e2e-admin@test.pregmat.local", role: "admin" },
   // Not used by a spec since Phase 7.2 (one Editor per browser); kept for manual checks.
@@ -26,6 +31,7 @@ export const E2E_ACCOUNTS: readonly { email: string; role: "admin" | "editor" }[
   E2E_USERS.admin,
   E2E_USERS.editor,
   ...E2E_BROWSERS.map(editorFor),
+  ...E2E_BROWSERS.map(cspEditorFor),
 ];
 
 export const TEST_PAGE_PREFIX = "e2e-stranica-";

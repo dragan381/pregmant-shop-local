@@ -12,6 +12,7 @@ import {
   TEST_PASSWORD,
   type SessionUser,
 } from "./helpers";
+import { jwt, rest, tokenFor } from "./rest";
 
 /**
  * Access rules of requirements §3.1, ADR-004 (NFR-011) and ADR-005 through the Local API with
@@ -442,4 +443,44 @@ describe("anonymous write matrix (NFR-011, review MINOR 8)", () => {
       await expect(payload.updateGlobal({ slug, data: {}, ...asUser(null) })).rejects.toBeInstanceOf(Forbidden);
     },
   );
+});
+
+describe("REST API surface (NFR-049, NFR-051; Phase 7.3)", () => {
+  it("refuses an anonymous upload through POST /api/media", async () => {
+    const form = new FormData();
+    form.append("file", new Blob([Buffer.from("x")], { type: "image/png" }), "slika.png");
+    const response = await rest("POST", "/api/media", { body: form });
+    expect(response.status).toBe(403);
+  });
+
+  it("refuses anonymous visitors the user list and account creation", async () => {
+    expect((await rest("GET", "/api/users")).status).toBe(403);
+    const created = await rest("POST", "/api/users", { json: { email: "napadac@test.pregmat.local", password: "lozinka-duga-123" } });
+    expect(created.status).toBe(403);
+    expect((await payload.count({ collection: "users", where: { email: { equals: "napadac@test.pregmat.local" } }, overrideAccess: true })).totalDocs).toBe(0);
+  });
+
+  it("makes /api/users/first-register unusable once an account exists", async () => {
+    const response = await rest("POST", "/api/users/first-register", {
+      json: { email: "drugi-admin@test.pregmat.local", password: "lozinka-duga-123", "confirm-password": "lozinka-duga-123" },
+    });
+    expect(response.status).toBe(403);
+    expect((await payload.count({ collection: "users", where: { email: { equals: "drugi-admin@test.pregmat.local" } }, overrideAccess: true })).totalDocs).toBe(0);
+  });
+
+  it.each(["login_attempts", "system_flags"])("closes /api/%s to visitors and staff", async (slug) => {
+    const token = await tokenFor(payload, admin.email, TEST_PASSWORD);
+    expect((await rest("GET", `/api/${slug}`)).status).toBe(403);
+    expect((await rest("GET", `/api/${slug}`, { headers: jwt(token) })).status).toBe(403);
+    expect((await rest("POST", `/api/${slug}`, { headers: jwt(token), json: { key: "x", ipHash: "x" } })).status).toBe(403);
+  });
+
+  it("answers /api/access and /api/users/me anonymously without data (accepted, Phase 7.3 D10)", async () => {
+    const me = await rest("GET", "/api/users/me");
+    expect(await me.json()).toMatchObject({ user: null });
+    const access = await rest("GET", "/api/access");
+    const text = await access.text();
+    expect(text).not.toContain("@test.pregmat.local");
+    expect(text).not.toContain("CEM-0");
+  });
 });

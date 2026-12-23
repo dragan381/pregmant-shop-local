@@ -1,6 +1,6 @@
 import { webcrypto } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
+import { z } from "../zod";
 import { newSubmissionId } from "./submissionId";
 
 describe("newSubmissionId (FR-108)", () => {

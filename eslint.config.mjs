@@ -33,6 +33,17 @@ const config = [
       "react/no-danger": "off",
     },
   },
+  {
+    // Phase 7.3: Zod only through lib/zod.ts (jitless), or its eval probe breaks the strict CSP.
+    files: ["app/**", "components/**", "context/**", "hooks/**", "lib/**", "services/**", "cms/**"],
+    ignores: ["lib/zod.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { paths: [{ name: "zod", message: "Import z from lib/zod.ts (jitless; NFR-038 CSP without 'unsafe-eval')." }] },
+      ],
+    },
+  },
 ];
 
 export default config;

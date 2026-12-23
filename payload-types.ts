@@ -72,6 +72,8 @@ export interface Config {
     media: Media;
     pages: Page;
     users: User;
+    login_attempts: LoginAttempt;
+    system_flags: SystemFlag;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,6 +86,8 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    login_attempts: LoginAttemptsSelect<false> | LoginAttemptsSelect<true>;
+    system_flags: SystemFlagsSelect<false> | SystemFlagsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -326,6 +330,10 @@ export interface Category {
 export interface Media {
   id: number;
   alt?: string | null;
+  /**
+   * Naziv fajla kakav je bio pri otpremanju.
+   */
+  originalFilename?: string | null;
   isTestData?: boolean | null;
   prefix?: string | null;
   _objectKey?: string | null;
@@ -438,6 +446,27 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "login_attempts".
+ */
+export interface LoginAttempt {
+  id: number;
+  ipHash: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "system_flags".
+ */
+export interface SystemFlag {
+  id: number;
+  key: string;
+  value?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -595,6 +624,7 @@ export interface CategoriesSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  originalFilename?: T;
   isTestData?: T;
   prefix?: T;
   _objectKey?: T;
@@ -680,6 +710,25 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "login_attempts_select".
+ */
+export interface LoginAttemptsSelect<T extends boolean = true> {
+  ipHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "system_flags_select".
+ */
+export interface SystemFlagsSelect<T extends boolean = true> {
+  key?: T;
+  value?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

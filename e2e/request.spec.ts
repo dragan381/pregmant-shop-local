@@ -345,6 +345,31 @@ test.describe("/zahtev request form (US-006)", () => {
     expect(actions()).toBe(1);
   });
 
+  test("a 200 KB replay of the order action is refused with 413 (NFR-041, ADR-008.5)", async ({ page }) => {
+    await seedCart(page, [{ product: cement, quantity: 1 }]);
+    await fillRequiredFields(page);
+    const sent = page.waitForRequest((request) => request.method() === "POST" && request.headers()["next-action"] !== undefined);
+    await submitButton(page).click();
+    const actionId = (await sent).headers()["next-action"]!;
+    await expect(page.getByTestId("order-number")).toHaveText(ORDER_NUMBER);
+
+    // Actions resolve by id, not by path, so the replay goes to "/" (the proxy checks every path).
+    const replay = await page.request.post("/", {
+      headers: { "next-action": actionId, "content-type": "text/plain;charset=UTF-8" },
+      data: "x".repeat(200 * 1024),
+    });
+    expect(replay.status()).toBe(413);
+
+    // Through an /admin path, which the proxy leaves to the admin: Next re-posts the foreign action to
+    // the shop as a stream without a length, the proxy answers 411, and Next drops that answer, so
+    // the action never runs and no action result (an RSC stream) comes back (review MAJOR 1).
+    const viaAdmin = await page.request.post("/admin/x", {
+      headers: { "next-action": actionId, "content-type": "text/plain;charset=UTF-8" },
+      data: "x".repeat(200 * 1024),
+    });
+    expect(viaAdmin.headers()["content-type"] ?? "").not.toContain("text/x-component");
+  });
+
   test("products the server refuses are marked even when the cart check fails (FR-126, D7)", async ({ page }) => {
     await page.route("**/zahtev/provera?**", (route) => route.fulfill({ status: 500, body: "{}" }));
     await seedCart(page, [

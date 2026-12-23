@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../zod";
 import { UNITS, type ProductId } from "@/lib/catalog/types";
 import { ORDER_LIMITS } from "@/lib/orders/limits";
 import { priceLines } from "./priceLines";

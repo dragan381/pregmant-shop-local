@@ -11,7 +11,17 @@ export default async function globalSetup(): Promise<void> {
   await withLocalPayload("to create the E2E test accounts and pages", async (payload) => {
     await upsertTestAccounts(payload);
     await upsertTestPages(payload);
+    await clearLoginAttempts(payload);
   });
+}
+
+/**
+ * Every local and CI request comes from one address, so the Phase 7.3 login limit (20 per 10
+ * minutes) would refuse the second test run within 10 minutes. Each run starts with an empty
+ * counter (local or CI database only, guarded by `withLocalPayload`); one run logs in about 9 times.
+ */
+async function clearLoginAttempts(payload: LocalPayload): Promise<void> {
+  await payload.delete({ collection: "login_attempts", where: { id: { exists: true } }, overrideAccess: true });
 }
 
 /** Creates each test account, or resets its password, role and lockout when it exists. */

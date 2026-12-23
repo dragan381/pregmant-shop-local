@@ -6,9 +6,12 @@ const deployedBase = {
   PAYLOAD_SECRET: "fake-payload-secret-32-characters", // gitleaks:allow (fake fixture)
   SITE_URL: "https://preview.example.test",
   DATABASE_URI: "postgres://db.example.test:5432/app",
-  IP_HASH_SECRET: "fake-value",
+  IP_HASH_SECRET: "fake-ip-hash-secret-32-characters", // gitleaks:allow (fake fixture)
   TRUSTED_IP_HEADER: "X-Real-IP",
 };
+
+/** Phase 7.3: required on every running server. */
+const limiterVars = { IP_HASH_SECRET: "fake-value", TRUSTED_IP_HEADER: "x-forwarded-for" };
 
 function variablesOf(source: Record<string, string | undefined>): string[] {
   try {
@@ -35,7 +38,7 @@ describe("parseServerEnv", () => {
   });
 
   it("parses typed values", () => {
-    const env = parseServerEnv({ APP_ENV: "local", SMTP_PORT: "1025", TRUSTED_IP_HEADER: " X-Forwarded-For " });
+    const env = parseServerEnv({ APP_ENV: "local", SMTP_PORT: "1025", IP_HASH_SECRET: "x", TRUSTED_IP_HEADER: " X-Forwarded-For " });
     expect(env.APP_ENV).toBe("local");
     expect(env.SMTP_PORT).toBe(1025);
     expect(env.TRUSTED_IP_HEADER).toBe("x-forwarded-for");
@@ -58,9 +61,28 @@ describe("parseServerEnv", () => {
   });
 
   it("requires a PAYLOAD_SECRET of at least 32 characters wherever it is set (NFR-012)", () => {
-    expect(variablesOf({ APP_ENV: "local", PAYLOAD_SECRET: "x".repeat(31) })).toEqual(["PAYLOAD_SECRET"]);
-    expect(parseServerEnv({ APP_ENV: "local", PAYLOAD_SECRET: "x".repeat(32) }).PAYLOAD_SECRET).toHaveLength(32);
-    expect(parseServerEnv({ APP_ENV: "local" }).PAYLOAD_SECRET).toBeUndefined();
+    expect(variablesOf({ ...limiterVars, APP_ENV: "local", PAYLOAD_SECRET: "x".repeat(31) })).toEqual(["PAYLOAD_SECRET"]);
+    expect(parseServerEnv({ ...limiterVars, APP_ENV: "local", PAYLOAD_SECRET: "x".repeat(32) }).PAYLOAD_SECRET).toHaveLength(32);
+    expect(parseServerEnv({ ...limiterVars, APP_ENV: "local" }).PAYLOAD_SECRET).toBeUndefined();
+  });
+
+  it.each([
+    ["APP_ENV=local", { APP_ENV: "local" }],
+    ["APP_ENV=ci", { APP_ENV: "ci" }],
+    ["next dev", { NODE_ENV: "development" }],
+  ])("requires the login-limit variables on %s (Phase 7.3, NFR-050)", (_label, source) => {
+    expect(variablesOf(source)).toEqual(["IP_HASH_SECRET", "TRUSTED_IP_HEADER"]);
+    expect(variablesOf({ ...source, ...limiterVars })).toEqual([]);
+  });
+
+  it.each(["preview", "production"])("requires an https SITE_URL and a 32-character IP_HASH_SECRET on %s", (appEnv) => {
+    expect(variablesOf({ ...deployedBase, APP_ENV: appEnv, SITE_URL: "http://preview.example.test" })).toEqual(["SITE_URL"]);
+    expect(variablesOf({ ...deployedBase, APP_ENV: appEnv, IP_HASH_SECRET: "x".repeat(31) })).toEqual(["IP_HASH_SECRET"]);
+    expect(variablesOf({ ...limiterVars, APP_ENV: "local", SITE_URL: "http://localhost:3000" })).toEqual([]);
+  });
+
+  it("does not require them for unit tests and the build (no APP_ENV, NODE_ENV test)", () => {
+    expect(variablesOf({ NODE_ENV: "test" })).toEqual([]);
   });
 
   it("rejects a pre-launch password under 16 characters and accepts an unset one (FR-105)", () => {
@@ -72,9 +94,9 @@ describe("parseServerEnv", () => {
   });
 
   it("refuses a production server without APP_ENV (fail closed) but not a dev server", () => {
-    expect(variablesOf({ NODE_ENV: "production" })).toEqual(["APP_ENV"]);
-    expect(parseServerEnv({ NODE_ENV: "production", APP_ENV: "local" }).APP_ENV).toBe("local");
-    expect(parseServerEnv({ NODE_ENV: "development" }).APP_ENV).toBeUndefined();
+    expect(variablesOf({ ...limiterVars, NODE_ENV: "production" })).toEqual(["APP_ENV"]);
+    expect(parseServerEnv({ ...limiterVars, NODE_ENV: "production", APP_ENV: "local" }).APP_ENV).toBe("local");
+    expect(parseServerEnv({ ...limiterVars, NODE_ENV: "development" }).APP_ENV).toBeUndefined();
   });
 
   it("accepts only http and https URLs", () => {
@@ -127,10 +149,14 @@ describe("getServerEnv and assertServerEnvOrExit", () => {
 
   it("reads process.env once and caches the result", async () => {
     vi.stubEnv("APP_ENV", "local");
-    const { getServerEnv } = await freshEnvModule();
+    vi.stubEnv("IP_HASH_SECRET", limiterVars.IP_HASH_SECRET);
+    vi.stubEnv("TRUSTED_IP_HEADER", limiterVars.TRUSTED_IP_HEADER);
+    const { getServerEnv, resetServerEnvCache } = await freshEnvModule();
     expect(getServerEnv().APP_ENV).toBe("local");
     vi.stubEnv("APP_ENV", "ci");
     expect(getServerEnv().APP_ENV).toBe("local");
+    resetServerEnvCache();
+    expect(getServerEnv().APP_ENV).toBe("ci");
   });
 
   it("exits with code 1 and logs only variable names when the environment is invalid", async () => {
@@ -155,6 +181,8 @@ describe("getServerEnv and assertServerEnvOrExit", () => {
 
   it("does nothing when the environment is valid", async () => {
     vi.stubEnv("APP_ENV", "local");
+    vi.stubEnv("IP_HASH_SECRET", limiterVars.IP_HASH_SECRET);
+    vi.stubEnv("TRUSTED_IP_HEADER", limiterVars.TRUSTED_IP_HEADER);
     const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
     const { assertServerEnvOrExit } = await freshEnvModule();
 

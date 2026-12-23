@@ -43,3 +43,15 @@ export function categoryDeleteBlockedMessage(name: string, products: number, sub
   }
   return `${start} ima ${subcategoryCount(subcategories)}. Prvo premestite ili obrišite podkategorije.`;
 }
+
+/** NFR-042: the per-client login limit (HTTP 429). */
+export const LOGIN_LIMITED = "Previše pokušaja prijave. Pokušajte ponovo za 10 minuta.";
+
+/** NFR-040: content that is not JPG, PNG, WebP or PDF, whatever the file name says. */
+export const UPLOAD_TYPE_REJECTED = "Ovaj fajl nije podržan. Dozvoljeni su JPG, PNG, WebP i PDF.";
+
+/** NFR-040: images above 50 megapixels, refused before they are decoded. */
+export const UPLOAD_TOO_MANY_PIXELS = "Slika je prevelika (najviše 50 megapiksela). Smanjite je i pokušajte ponovo.";
+
+/** Phase 7.3 review MAJOR 3: "Zaboravljena lozinka" more than 5 times an hour (HTTP 429). */
+export const FORGOT_PASSWORD_LIMITED = "Previše zahteva za novu lozinku. Pokušajte ponovo za sat vremena.";

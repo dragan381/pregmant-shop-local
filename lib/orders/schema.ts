@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../zod";
 import { isValidQuantity } from "@/lib/catalog/format";
 import { orderForm as m, tooManyCartLines } from "@/lib/messages/sr";
 import { ORDER_LIMITS } from "./limits";

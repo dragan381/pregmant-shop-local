@@ -71,6 +71,9 @@ export const estimatedTotal = "Okvirni iznos";
 // Order submission (FR-045, FR-107, FR-126, FR-130, FR-051)
 export const orderNotSent = "Zahtev nije poslat. Pokušajte ponovo ili nas pozovite.";
 export const orderHasUnavailable = "Neki proizvodi više nisu dostupni. Uklonite ih i pošaljite zahtev ponovo.";
+/** proxy.ts (NFR-041): a POST to the shop above 100 KB, or without a declared length. */
+export const requestTooLarge = "Zahtev je prevelik.";
+export const requestLengthRequired = "Zahtev nema navedenu veličinu.";
 export const orderRateLimited = "Previše zahteva sa ove adrese. Pokušajte ponovo za 10 minuta ili nas pozovite.";
 export const removeMarkedProducts = "Uklonite označene proizvode da biste poslali zahtev.";
 export const orderReceived =

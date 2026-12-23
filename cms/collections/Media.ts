@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { APIError, type CollectionBeforeDeleteHook, type CollectionConfig } from "payload";
 import { anyone, isStaff } from "../access";
 import { ADMIN_GROUPS, isTestDataField } from "../fields/shared";
+import { checkUpload } from "../hooks/uploads";
 import { IMAGE_HINT } from "./Products";
 
 /**
@@ -35,8 +36,8 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 /**
  * Images and PDF datasheets (FR-079, NFR-034). Without S3 settings files go to `media/` on disk
  * (development); with `S3_BUCKET` set the storage plugin in `payload.config.ts` takes over.
- * The 10 MB limit is the global `upload.limits.fileSize` of the config. Content sniffing, URL upload
- * and pixel limits are hardened in Phase 7.3 (NFR-040).
+ * The 10 MB limit is the global `upload.limits.fileSize` of the config. Content type, pixel limit and
+ * the generated file name are checked by `checkUpload`; URL upload is off (NFR-040, Phase 7.3).
  */
 export const Media: CollectionConfig = {
   slug: "media",
@@ -44,7 +45,10 @@ export const Media: CollectionConfig = {
   admin: {
     group: ADMIN_GROUPS.catalog,
     description: `Fotografije proizvoda i kategorija (JPG, PNG ili WebP) i PDF dokumenti, do 10 MB. ${IMAGE_HINT}`,
-    defaultColumns: ["filename", "mimeType", "filesize", "updatedAt"],
+    // The stored name is random (NFR-040), so the list shows the name the file was uploaded with.
+    useAsTitle: "originalFilename",
+    defaultColumns: ["originalFilename", "mimeType", "filesize", "updatedAt"],
+    listSearchableFields: ["originalFilename", "filename"],
     hideAPIURL: true,
   },
   access: {
@@ -54,11 +58,14 @@ export const Media: CollectionConfig = {
     delete: isStaff,
   },
   hooks: {
+    beforeOperation: [checkUpload],
     beforeDelete: [blockDeleteWhileUsed],
   },
   upload: {
     staticDir: path.join(projectRoot, "media"),
     mimeTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf"],
+    // NFR-040, ADR-008.6: no upload from a URL (it would make the server fetch any address).
+    pasteURL: false,
     adminThumbnail: "thumb",
     focalPoint: false,
     crop: false,
@@ -71,6 +78,18 @@ export const Media: CollectionConfig = {
   fields: [
     // Product images carry their own alt text (FR-139); this one stays hidden (plan §3).
     { name: "alt", type: "text", label: "Opis slike (alt)", localized: true, admin: { hidden: true } },
+    {
+      // Set by `checkUpload` on every upload (Phase 7.3 D4); shown, never typed.
+      name: "originalFilename",
+      type: "text",
+      label: "Naziv fajla",
+      maxLength: 200,
+      admin: { readOnly: true, description: "Naziv fajla kakav je bio pri otpremanju." },
+      // Changes only with a new file; a plain REST update keeps the stored name (review NIT 19).
+      hooks: {
+        beforeChange: [({ value, originalDoc, operation, req }) => (operation === "update" && !req.file ? originalDoc?.originalFilename : value)],
+      },
+    },
     isTestDataField,
   ],
 };
