@@ -13,7 +13,7 @@ import {
 
 /** The RFC 4226 / RFC 6238 SHA-1 test key, ASCII "12345678901234567890". */
 const RFC_KEY = Buffer.from("12345678901234567890", "ascii");
-const RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+const RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"; // gitleaks:allow (public RFC 6238 test key)
 
 describe("base32 (RFC 4648)", () => {
   it("encodes the RFC test key the way authenticator apps show it", () => {
