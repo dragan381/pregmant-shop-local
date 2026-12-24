@@ -3,7 +3,9 @@
 Researched 2026-12-10, mostly from official pricing pages. Prices change often, so recheck before the client pays.
 Feeds open question Q-02 (monthly budget) and section 7 of the client document.
 
-**Scope.** About 150 products with 2 images each and about 5 requests a week. The app needs a **persistent Node.js process (20.9+)** and **PostgreSQL** (`@payloadcms/db-postgres` in `payload.config.ts`).
+> **Update 2026-12-24: decided.** The preview runs on **Cloud Run + Neon Free + R2** and production on **Metoda VPS 2** (plan.md §1.2 decision 6). The free options, the corrected premise and the new scoring are in [§8](#8-update-2026-12-24-free-preview-and-the-decision). §6 and §7 are kept as history.
+
+**Scope.** About 150 products with 2 images each and about 5 requests a week. *(2026-12-24: the planning figure is **about 500 products** at most, as in requirements A-14. The 150 here was too low; §8 uses 500.)* The app needs **Node.js (20.9+)** and **PostgreSQL** (`@payloadcms/db-postgres` in `payload.config.ts`). *(Correction 2026-12-24: the earlier text said "a persistent Node.js process". That is too strong, because Payload v3 also runs serverless or scale-to-zero (official Vercel template with Neon). An always-on process only avoids cold starts; see §8.1.)*
 Payload doesn't support MySQL. A host with only MySQL works only with an external Postgres such as Neon Free.
 
 Labels: **F** fact with source, **J** judgement, **U** unknown. Rates used for conversion: 1 EUR ≈ 117.6 RSD and 1 USD ≈ 108.8 RSD ([NBS via Kurir, 4 Dec 2026](https://biznis.kurir.rs/info-biz/10181340/kursna-lista-za-4-decembar-2026)).
@@ -83,7 +85,7 @@ Criteria and weights: developer maintenance time 30%, reliability and fit for Pa
 | F. Uberspace | 3 | 4 | 4 | 1 | 2.5 | 3.10 |
 | K. Hetzner CX23 | 2 | 2 (unavailable) | 5 | 1 | 2 | 2.45 |
 
-## 7. Recommendation
+## 7. Recommendation (2026-12-10, superseded by §8)
 
 **Unlimited.rs OPTIMUM+**, on the condition that a test deploy passes: admin login, image upload, order email, and a cold start under a few seconds.
 
@@ -100,3 +102,70 @@ Choose differently when:
 - VAT treatment of foreign providers for a Serbian company (reverse charge vs. added VAT).
 - Uberspace's terms on commercial use, and the data-centre country for alwaysdata and Uberspace.
 - Whether Passenger on Unlimited.rs and BeoHosting keeps the app warm, and the real cold-start time.
+
+## 8. Update 2026-12-24: free preview and the decision
+
+Trigger: the developer asked whether a free or nearly free setup is possible, at least for a test environment, for a catalogue of at most about 500 products (A-14) and about 5 requests a week. Rechecked on 2026-12-24.
+
+### 8.1 Corrected premise
+
+- **F:** Payload v3 runs on serverless and scale-to-zero hosts. Payload's own Website Starter deploys to Vercel with Neon and Blob storage ([Vercel template](https://vercel.com/templates/next.js/payload-website-starter)). So an always-on Node process is a preference that avoids cold starts, not a requirement. Shared hosting is not the only cheap option.
+- **J:** at about 500 products the free database and storage tiers are still large enough. The database is well under Neon Free's 1 GB per project (tens of MB). The media is about 1,000 photos: with originals of 2–4 MB plus three small WebP sizes that is about 2–4 GB, under R2's 10 GB free. Only if most originals are near the 10 MB upload limit does it pass 10 GB, and R2 then bills the extra storage per GB-month. The real limits are **licence terms, cold starts and backups**.
+
+### 8.2 Free options checked
+
+| Option | Facts | Verdict | Source |
+|---|---|---|---|
+| **Google Cloud Run** (app) | Monthly free tier: 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests on request-based billing; 240,000 vCPU-s and 450,000 GiB-s on instance-based billing. Tier 2 regions get less. Commercial use allowed. A card is required | ✅ Preview | [F](https://cloud.google.com/run/pricing) |
+| **Neon Free** (Postgres) | 100 projects, each with 100 CU-hours a month and 1 GB storage; scale to zero after 5 minutes, which can't be turned off on Free. (Older pages say 0.5 GB / 50 CU-hours; neon.com shows the newer limits) | ✅ Preview | [F](https://neon.com/pricing) |
+| **Cloudflare R2** (media) | 10 GB-month storage, 1 million Class A and 10 million Class B operations a month free, egress free | ✅ Preview and production | [F](https://developers.cloudflare.com/r2/pricing/) |
+| **Vercel Hobby** | Commercial use includes any deployment for the financial gain of anyone involved, "including a paid employee or consultant writing the code". This covers a paid client project, even its test copy | ❌ Licence | [F](https://vercel.com/docs/limits/fair-use-guidelines) |
+| **Oracle Cloud Always Free** (VM) | Idle instances are reclaimed (95th-percentile CPU under 20% over 7 days, which a 5-requests-a-week shop meets). The Ampere allowance was reportedly cut from 4 OCPU / 24 GB to 2 / 12 in 2026, while the official page still shows the old figure (**U**). The free Autonomous DB is Oracle Database, which Payload can't use | ⚠️ Possible preview; not production | [F](https://docs.oracle.com/iaas/Content/FreeTier/resourceref.htm), [F](https://infoq.com/news/2026/07/oracle-cloud-free-tier-limits/) |
+| **Render Free** | The web service sleeps after 15 minutes and takes about 1 minute to wake. Free Postgres expires after 30 days, then is deleted after a 14-day grace period; no backups | ❌ | [F](https://render.com/docs/free) |
+| **Koyeb Free** | One web service with 512 MB and 0.1 vCPU; free Postgres limited to 5 or 50 active hours a month (the sources conflict) | ❌ Too weak | [F](https://koyeb.com/pricing) |
+| **GitHub Pages** | Static files only: no `/admin`, no Server Action, no uploads; the static export was removed in ADR-006 | ❌ | J |
+
+### 8.3 Scoring for the preview (J)
+
+Criteria and weights: cost 30%, fit for Payload 25%, licence and free-tier terms 20%, developer maintenance 15%, closeness to production (the same Docker image) 10%. Scores are 1–5, and the total is out of 5.
+
+| Option | Cost | Fit | Terms | Maint. | Close to prod | **Total** |
+|---|---|---|---|---|---|---|
+| **Cloud Run + Neon Free + R2** | 5 | 4 | 5 | 4 | 4 | **4.50** |
+| Oracle Always Free VM (Docker Compose) | 5 | 5 | 3 | 2 | 5 | 4.15 |
+| Netlify Free + Neon + R2 | 5 | 3 | 4 | 4 | 2 | 3.85 |
+| Render Free (web) + Neon | 5 | 2 | 4 | 4 | 3 | 3.70 |
+| Vercel Hobby + Neon + R2 | 5 | 4 | 1 | 5 | 2 | 3.65 |
+| Koyeb Free | 5 | 1 | 4 | 4 | 3 | 3.45 |
+
+### 8.4 Production re-scored (J)
+
+These are the §6 criteria and weights. One change: **fit** now also counts whether the host runs the same Docker image as the preview (the build-once flow of plan decision 6), and shared cPanel hosting can't. Rows not shown keep their §6 scores.
+
+| Option | Maint. | Fit | Cost | Local | Ease | **Total** | Change from §6 |
+|---|---|---|---|---|---|---|---|
+| **I. Metoda VPS 2** | 2 | 5 | 4 | 5 | 4 | **3.80** | none |
+| B. BeoHosting STANDARD | 3 | 2 | 4.5 | 5 | 5 | 3.55 | same reasons as A |
+| A. Unlimited.rs OPTIMUM+ | 3 | 2 | 4 | 5 | 5 | 3.45 | maint 4→3 and fit 3→2: no Docker, so a second deploy method; Passenger idle stops (§5) |
+| H. Vercel Pro + Neon + R2 | 5 | 4 | 2 | 1 | 3 | 3.35 | fit 5→4: Vercel builds its own artefact, not the image |
+| L. Cloud Run + Neon + R2, free, in the client's accounts | 4 | 3 | 5 | 1 | 2 | 3.30 | new: cold starts on both app and database, no SLA, three accounts with cards |
+
+### 8.5 Decision (developer, 2026-12-24; recorded in plan.md §1.2 decision 6)
+
+- **Preview:** Cloud Run + Neon Free + R2, at $0, on temporary developer-owned accounts.
+- **Production:** Metoda VPS 2, 1,990 RSD/month incl. VAT (yearly: 11 months paid), with Docker Compose (app, Postgres, Caddy), media on R2 and daily off-host backups. It still needs the client's written approval (NFR-027). The developer maintains the server.
+- **How:** one image per commit, promoted from preview to production. Only runtime variables differ ([test-and-production-deploy.md](test-and-production-deploy.md)).
+
+Choose differently when:
+
+- **The client refuses the VPS cost:** run production on Cloud Run + Neon + R2 in the client's own accounts (L). Accept a slow first request after idle, or pay for Neon to stay awake.
+- **The developer doesn't want to maintain a server and the client accepts about $20–25 a month:** use Vercel Pro (H). Record the deviation from the one-image flow.
+- **The H1, H2p or H5 checks fail on Metoda in Phase 11b:** use AdriaHost VPS S, or Hetzner CX23 if it is available again. It's the same compose stack, so there's no code change.
+- **Free-tier terms change for the preview:** move the preview to a second compose stack on the VPS.
+
+### 8.6 Unknowns to close (in plan Phase 7b)
+
+- Cloud Run's request-size limit for 10 MB uploads (H1), and which `X-Forwarded-For` entry holds the client IP behind the Cloud Run front end (H5).
+- Whether Cloud Run can pull from GHCR directly, or Artifact Registry must hold the image.
+- Whether Neon's IP allow-list is a paid feature (NFR-046), and the price tier of the chosen EU region.
+- Requirements C-04 asks for an EU region, but Metoda is in Serbia. The requirements need an update (logged in plan.md §10, v0.10).
