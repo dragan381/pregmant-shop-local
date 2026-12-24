@@ -5,6 +5,7 @@ import { fileTypeFromBuffer } from "file-type";
 import { APIError, type CollectionBeforeOperationHook, type PayloadRequest } from "payload";
 import sharp from "sharp";
 import { isStaffUser } from "../access";
+import { confirmedUser } from "../auth/secondFactor";
 import { UPLOAD_TOO_MANY_PIXELS, UPLOAD_TYPE_REJECTED } from "./messages";
 
 /** NFR-040: the only types the shop stores, by their signature bytes. */
@@ -41,7 +42,7 @@ export const checkUpload: CollectionBeforeOperationHook = async ({ args, operati
   // This hook runs before Payload's access check: leave callers who may not upload at all to that
   // check (403), without reading their file. The seed script (overrideAccess) is still checked.
   // If uploads ever become public (Media access.create), drop this line so they are checked too.
-  if (!(args as { overrideAccess?: boolean }).overrideAccess && !isStaffUser(req.user)) return args;
+  if (!(args as { overrideAccess?: boolean }).overrideAccess && !isStaffUser(confirmedUser(req))) return args;
 
   const detected = await fileTypeFromBuffer(await readHead(file));
   const mime = detected ? ALLOWED_UPLOADS[detected.ext] : undefined;

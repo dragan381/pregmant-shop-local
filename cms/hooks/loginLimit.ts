@@ -6,7 +6,7 @@ import { FORGOT_PASSWORD_LIMITED, LOGIN_LIMITED } from "./messages";
 /** Rows of `login_attempts` are kept at most 30 days (NFR-014). */
 export const ATTEMPT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
-interface Limit {
+export interface Limit {
   /** Kept apart inside the HMAC, so both limits share the table without a schema field. */
   bucket: string;
   max: number;
@@ -54,7 +54,7 @@ export const limitAuthAttempts: CollectionBeforeOperationHook = async ({ args, o
  * requests from slipping past the limit. The rows are written without `req`, outside the
  * operation's transaction: a failed login rolls its transaction back, and the attempt must count.
  */
-async function enforce(req: PayloadRequest, limit: Limit): Promise<void> {
+export async function enforce(req: PayloadRequest, limit: Limit): Promise<void> {
   const { IP_HASH_SECRET, TRUSTED_IP_HEADER } = getServerEnv();
   if (!IP_HASH_SECRET) throw new Error("IP_HASH_SECRET is required for the login limit (lib/env.ts).");
   const key = clientKey(clientIp(req.headers, TRUSTED_IP_HEADER));

@@ -6,17 +6,10 @@ import { s3Storage } from "@payloadcms/storage-s3";
 import { rsLatin } from "@payloadcms/translations/languages/rsLatin";
 import { buildConfig } from "payload";
 import sharp from "sharp";
-import { Categories } from "./cms/collections/Categories";
-import { LoginAttempts } from "./cms/collections/LoginAttempts";
-import { Media } from "./cms/collections/Media";
-import { Pages } from "./cms/collections/Pages";
-import { Products } from "./cms/collections/Products";
-import { SystemFlags } from "./cms/collections/SystemFlags";
 import { Users } from "./cms/collections/Users";
+import { restrictBuiltInCollections } from "./cms/access";
 import { restrictedEditor } from "./cms/editor";
-import { Notifications } from "./cms/globals/Notifications";
-import { PromoBanner } from "./cms/globals/PromoBanner";
-import { SiteSettings } from "./cms/globals/SiteSettings";
+import { collections, globals } from "./cms/schema";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -50,7 +43,13 @@ export default buildConfig({
     // runs under the same strict nonce CSP as the shop (NFR-038); light is the project's theme.
     theme: "light",
     importMap: { baseDir: dirname },
+    // NFR-055 (Phase 7.4): Payload sends a logged-in session without admin access to this route;
+    // here that is a session that still owes its second-factor code ("Potvrda prijave").
+    routes: { unauthorized: "/potvrda" },
     components: {
+      views: {
+        unauthorized: { Component: "/cms/components/SecondFactorView#SecondFactorView", path: "/potvrda" },
+      },
       // FR-073: a labelled "Odjava" at the top right of every page (visible on phones without
       // opening the menu), and the same label instead of Payload's bare icon in the side menu.
       actions: [{ path: "/cms/components/LogoutButton#LogoutButton", clientProps: { placement: "header" } }],
@@ -64,8 +63,11 @@ export default buildConfig({
       openGraph: { siteName: "PREGMAT administracija", description: "Administracija sajta PREGMAT" },
     },
   },
-  collections: [Products, Categories, Media, Pages, Users, LoginAttempts, SystemFlags],
-  globals: [SiteSettings, PromoBanner, Notifications],
+  collections,
+  globals,
+  onInit: async (payload) => {
+    restrictBuiltInCollections(payload);
+  },
   editor: restrictedEditor,
   // NFR-051: no GraphQL endpoint or playground.
   graphQL: { disable: true },

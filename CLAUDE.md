@@ -50,7 +50,9 @@ npm run migrate        # Apply Payload migrations (push is off); migrate:status 
 npm run migrate:create -- <name>  # New migration after a schema change in cms/ (CI fails on drift)
 npm run generate:types # Regenerate payload-types.ts; generate:importmap for the admin import map (CI checks both)
 npm run test:int       # Payload + Postgres integration tests in tests/int (own database pregmat_int, local only)
-npm run seed -- admin <email>     # Create an Administrator (asks for the password; run from PowerShell)
+npm run seed -- admin <email>     # Create an Administrator (asks for the password; run from PowerShell) and print its second-factor link
+npm run seed -- totp <email>      # Set up or replace an account's second factor (NFR-055; lost-phone recovery); logs the account out
+npm run seed -- totp-off <email>  # Switch an Editor's second factor off (never an Administrator's)
 ```
 
 - `lib/env.ts` validates the environment when the server starts (not during `next build`); `.env.example` lists every variable.

@@ -427,6 +427,11 @@ export interface User {
    * Urednik uređuje katalog i sadržaj sajta; administrator i korisnike.
    */
   role: 'editor' | 'admin';
+  totpSecret?: string | null;
+  /**
+   * Pri svakoj prijavi traži se i kod iz aplikacije za autentifikaciju. Obavezno za administratore; uključuje ga developer komandom „npm run seed -- totp <email>”.
+   */
+  totpEnabled?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -693,6 +698,8 @@ export interface PagesSelect<T extends boolean = true> {
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
+  totpSecret?: T;
+  totpEnabled?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

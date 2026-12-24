@@ -4,7 +4,8 @@ import {
   type CollectionBeforeValidateHook,
   type CollectionConfig,
 } from "payload";
-import { adminOrSelf, isAdmin, isAdminField, isStaffUser } from "../access";
+import { adminOrSelf, adminOrSelfRead, isAdmin, isAdminField, isStaffUser, nobodyField } from "../access";
+import { confirmedUser, verifyCodeEndpoint } from "../auth/secondFactor";
 import { ADMIN_GROUPS } from "../fields/shared";
 import { limitAuthAttempts } from "../hooks/loginLimit";
 
@@ -70,14 +71,17 @@ export const Users: CollectionConfig = {
     hideAPIURL: true,
   },
   access: {
-    admin: ({ req }) => isStaffUser(req.user),
-    read: adminOrSelf,
+    // NFR-055: an account that still owes its code cannot open the admin; Payload then shows the
+    // "unauthorized" route, which is the "Potvrda prijave" page (payload.config.ts).
+    admin: ({ req }) => isStaffUser(confirmedUser(req)),
+    read: adminOrSelfRead,
     update: adminOrSelf,
     create: isAdmin,
     delete: isAdmin,
     // Payload's default lets any logged-in user lift a lockout (NFR-010); only the Administrator may.
     unlock: isAdmin,
   },
+  endpoints: [verifyCodeEndpoint],
   hooks: {
     beforeOperation: [limitAuthAttempts, checkResetPasswordLength],
     beforeValidate: [checkPasswordLength, firstUserIsAdmin],
@@ -103,6 +107,28 @@ export const Users: CollectionConfig = {
       ],
       access: { create: isAdminField, update: isAdminField },
       admin: { description: "Urednik uređuje katalog i sadržaj sajta; administrator i korisnike." },
+    },
+    {
+      // NFR-055, ADR-008.9: AES-256-GCM, key derived from PAYLOAD_SECRET (cms/auth/secondFactor.ts).
+      // `hidden` keeps it out of every API response and `req.user`; only `seed -- totp` writes it.
+      name: "totpSecret",
+      type: "text",
+      hidden: true,
+      access: { create: nobodyField, read: nobodyField, update: nobodyField },
+    },
+    {
+      name: "totpEnabled",
+      type: "checkbox",
+      label: "Drugi faktor uključen",
+      defaultValue: false,
+      access: { create: nobodyField, update: nobodyField },
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+        description:
+          "Pri svakoj prijavi traži se i kod iz aplikacije za autentifikaciju. Obavezno za administratore; uključuje ga developer komandom „npm run seed -- totp <email>”.",
+        condition: (_data, _siblingData, { user }) => user?.role === "admin",
+      },
     },
   ],
 };

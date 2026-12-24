@@ -55,3 +55,14 @@ export const UPLOAD_TOO_MANY_PIXELS = "Slika je prevelika (najviše 50 megapikse
 
 /** Phase 7.3 review MAJOR 3: "Zaboravljena lozinka" more than 5 times an hour (HTTP 429). */
 export const FORGOT_PASSWORD_LIMITED = "Previše zahteva za novu lozinku. Pokušajte ponovo za sat vremena.";
+
+/** NFR-055 (Phase 7.4): answers of the second-factor check at `/admin/potvrda`. */
+export const TOTP_CODE_FORMAT = "Unesite šestocifreni kod iz aplikacije.";
+export const TOTP_WRONG_CODE = "Kod nije tačan. Unesite šestocifreni kod koji aplikacija sada prikazuje.";
+export const TOTP_CODE_USED = "Ovaj kod je već iskorišćen. Sačekajte da aplikacija prikaže novi kod.";
+export const TOTP_LOCKED = "Previše pogrešnih kodova. Pokušajte ponovo za 10 minuta.";
+export const TOTP_TOO_MANY_REQUESTS = "Previše pokušaja potvrde. Pokušajte ponovo za 10 minuta.";
+export const TOTP_SESSION_EXPIRED = "Prijava je istekla. Prijavite se ponovo.";
+export const TOTP_NOT_ENROLLED = "Za ovaj nalog drugi faktor nije podešen.";
+export const TOTP_SECRET_UNREADABLE =
+  "Drugi faktor trenutno ne može da se proveri. Developer treba ponovo da ga podesi (npm run seed -- totp).";

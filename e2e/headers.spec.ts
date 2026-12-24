@@ -1,7 +1,7 @@
 import { expect, test, type APIResponse, type BrowserContext, type Page, type Response } from "@playwright/test";
 import sharp from "sharp";
 import { FIXTURE_CATEGORIES } from "../data/placeholder";
-import { ADMIN_NAV, loginToAdmin, waitForHydration } from "./adminSupport";
+import { ADMIN_NAV, loginToAdmin, waitForHydration, watchViolations } from "./adminSupport";
 import { cement, DESKTOP_VIEWPORT, gotoHydrated } from "./support";
 import { cspEditorFor, testPageFor } from "./users";
 
@@ -26,32 +26,6 @@ function expectSecurityHeaders(response: Response | APIResponse | null, label: s
     expect(headers[name], `${name} on ${label}`).toMatch(pattern);
   }
   expect(headers["content-security-policy"], `no unsafe-inline script on ${label}`).not.toMatch(/script-src[^;]*'unsafe-inline'/);
-}
-
-/**
- * Collects CSP violations of every document the page loads, from before any page script runs.
- * Each event goes to Node at once (`exposeFunction`), so a full navigation loses none (review
- * MINOR 6); the console text is a second signal for browsers that log without firing the event.
- */
-async function watchViolations(page: Page): Promise<() => Promise<string[]>> {
-  const found: string[] = [];
-  page.on("console", (message) => {
-    if (/Content[- ]Security[- ]Policy/i.test(message.text())) found.push(message.text());
-  });
-  await page.exposeFunction("__reportCspViolation", (text: string) => {
-    found.push(text);
-  });
-  await page.addInitScript(() => {
-    document.addEventListener("securitypolicyviolation", (event) => {
-      const report = (window as unknown as { __reportCspViolation: (text: string) => void }).__reportCspViolation;
-      report(`${event.violatedDirective} ${event.blockedURI}`);
-    });
-  });
-  // Let reports from the last page arrive before they are read.
-  return async () => {
-    await page.waitForTimeout(250);
-    return [...found];
-  };
 }
 
 const PUBLIC_PAGES = [

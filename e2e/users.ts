@@ -15,6 +15,20 @@ export function editorFor(browser: string): { email: string; role: "editor" } {
   return { email: `e2e-urednik-${browser}@test.pregmat.local`, role: "editor" };
 }
 
+/**
+ * One Administrator per browser for `admin-totp.spec.ts` (Phase 7.4): each code is accepted once per
+ * account, and parallel logins to one account would race on Payload's session list.
+ */
+export function adminFor(browser: string): { email: string; role: "admin" } {
+  return { email: `e2e-admin-${browser}@test.pregmat.local`, role: "admin" };
+}
+
+/**
+ * The known second-factor secret of every E2E Administrator (NFR-055; the setup stores it encrypted).
+ * Test-only, like the password: the setup refuses to run on preview or production.
+ */
+export const E2E_TOTP_SECRET = "KVKFKRCPNZQUYMLXOVYDSQKJKZDTSRLD"; // gitleaks:allow (local and CI test accounts only)
+
 /** One more Editor per browser for `headers.spec.ts`, which runs next to `admin.spec.ts` (Phase 7.3). */
 export function cspEditorFor(browser: string): { email: string; role: "editor" } {
   return { email: `e2e-csp-${browser}@test.pregmat.local`, role: "editor" };
@@ -30,6 +44,7 @@ export const E2E_USERS = {
 export const E2E_ACCOUNTS: readonly { email: string; role: "admin" | "editor" }[] = [
   E2E_USERS.admin,
   E2E_USERS.editor,
+  ...E2E_BROWSERS.map(adminFor),
   ...E2E_BROWSERS.map(editorFor),
   ...E2E_BROWSERS.map(cspEditorFor),
 ];

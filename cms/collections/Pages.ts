@@ -24,6 +24,9 @@ export const Pages: CollectionConfig = {
     create: nobody,
     update: isStaff,
     delete: nobody,
+    // Earlier texts are for staff; without this key Payload lets any logged-in session read them,
+    // including one that still owes its second-factor code (Phase 7.4 review MAJOR 2).
+    readVersions: isStaff,
   },
   // FR-117: earlier texts stay available, e.g. to show which terms an order was submitted under.
   versions: { maxPerDoc: 10 },

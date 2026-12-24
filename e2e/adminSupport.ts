@@ -15,17 +15,25 @@ export const headerLogout = (target: Page): Locator => target.getByRole("banner"
  * detected and not repeated.
  */
 export async function loginToAdmin(target: Page, email: string): Promise<void> {
+  await submitAdminLogin(target, email, /\/admin\/?$/);
+  await expect(headerLogout(target)).toBeVisible(ADMIN_NAV);
+}
+
+/**
+ * The password step only, waiting for the page it lands on: the dashboard for an Editor,
+ * "Potvrda prijave" (`/admin/potvrda`) for an Administrator, who still owes the code (NFR-055).
+ */
+export async function submitAdminLogin(target: Page, email: string, landing: RegExp): Promise<void> {
   await expect(async () => {
     await target.goto("/admin/login", ADMIN_NAV);
-    if (/\/admin\/?$/.test(new URL(target.url()).pathname)) return; // already logged in
+    if (landing.test(new URL(target.url()).pathname)) return; // already logged in
     const submit = target.getByRole("button", { name: "Prijava" });
     await waitForHydration(submit);
     await target.locator("#field-email").fill(email);
     await target.locator("#field-password").fill(E2E_PASSWORD);
     await submit.click();
-    await target.waitForURL(/\/admin\/?$/, { timeout: 30_000 });
+    await target.waitForURL((url) => landing.test(url.pathname), { timeout: 30_000 });
   }).toPass({ timeout: 100_000 });
-  await expect(headerLogout(target)).toBeVisible(ADMIN_NAV);
 }
 
 /**
@@ -36,4 +44,30 @@ export async function waitForHydration(locator: Locator): Promise<void> {
   await expect
     .poll(() => locator.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps"))), ADMIN_NAV)
     .toBe(true);
+}
+
+/**
+ * Collects CSP violations of every document the page loads, from before any page script runs.
+ * Each event goes to Node at once (`exposeFunction`), so a full navigation loses none (review
+ * MINOR 6); the console text is a second signal for browsers that log without firing the event.
+ */
+export async function watchViolations(page: Page): Promise<() => Promise<string[]>> {
+  const found: string[] = [];
+  page.on("console", (message) => {
+    if (/Content[- ]Security[- ]Policy/i.test(message.text())) found.push(message.text());
+  });
+  await page.exposeFunction("__reportCspViolation", (text: string) => {
+    found.push(text);
+  });
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      const report = (window as unknown as { __reportCspViolation: (text: string) => void }).__reportCspViolation;
+      report(`${event.violatedDirective} ${event.blockedURI}`);
+    });
+  });
+  // Let reports from the last page arrive before they are read.
+  return async () => {
+    await page.waitForTimeout(250);
+    return [...found];
+  };
 }
