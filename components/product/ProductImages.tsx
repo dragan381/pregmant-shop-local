@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/SiteImage";
 import type { CatalogImage, CategoryIcon } from "@/lib/catalog/types";
 import PlaceholderImage from "./PlaceholderImage";
 

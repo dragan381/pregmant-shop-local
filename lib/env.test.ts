@@ -8,6 +8,11 @@ const deployedBase = {
   DATABASE_URI: "postgres://db.example.test:5432/app",
   IP_HASH_SECRET: "fake-ip-hash-secret-32-characters", // gitleaks:allow (fake fixture)
   TRUSTED_IP_HEADER: "X-Real-IP",
+  S3_BUCKET: "pregmat-preview",
+  S3_ENDPOINT: "https://account.r2.example.test",
+  S3_REGION: "auto",
+  S3_ACCESS_KEY_ID: "fake-key-id",
+  S3_SECRET_ACCESS_KEY: "fake-secret-key", // gitleaks:allow (fake fixture)
 };
 
 /** Phase 7.3: required on every running server. */
@@ -24,6 +29,27 @@ function variablesOf(source: Record<string, string | undefined>): string[] {
 }
 
 describe("parseServerEnv", () => {
+  it("requires the whole S3 setting once S3_BUCKET is set (Phase 7b)", () => {
+    expect(variablesOf({ ...limiterVars, APP_ENV: "local", S3_BUCKET: "media" })).toEqual([
+      "S3_ACCESS_KEY_ID",
+      "S3_ENDPOINT",
+      "S3_REGION",
+      "S3_SECRET_ACCESS_KEY",
+    ]);
+    expect(variablesOf({ ...deployedBase, APP_ENV: "preview", S3_REGION: undefined })).toEqual(["S3_REGION"]);
+  });
+
+  it("requires SMTP_PORT and EMAIL_FROM with SMTP_HOST on a deployed environment (Phase 7b)", () => {
+    expect(variablesOf({ ...deployedBase, APP_ENV: "preview", SMTP_HOST: "smtp.example.test" })).toEqual([
+      "EMAIL_FROM",
+      "SMTP_PORT",
+    ]);
+    const complete = { ...deployedBase, APP_ENV: "production", SMTP_HOST: "smtp.example.test", SMTP_PORT: "587", EMAIL_FROM: "a@example.test" };
+    expect(variablesOf(complete)).toEqual([]);
+    // Locally Mailpit needs only the host and port; Payload falls back to its own sender.
+    expect(variablesOf({ ...limiterVars, APP_ENV: "local", SMTP_HOST: "localhost" })).toEqual([]);
+  });
+
   it("accepts an empty environment (local build and CI need no secrets before Phase 7)", () => {
     const env = parseServerEnv({});
     expect(env.APP_ENV).toBeUndefined();
@@ -49,6 +75,7 @@ describe("parseServerEnv", () => {
       "DATABASE_URI",
       "IP_HASH_SECRET",
       "PAYLOAD_SECRET",
+      "S3_BUCKET",
       "SITE_URL",
       "TRUSTED_IP_HEADER",
     ]);

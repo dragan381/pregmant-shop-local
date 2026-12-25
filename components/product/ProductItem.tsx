@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/SiteImage";
 import Link from "next/link";
 import { formatPrice } from "@/lib/catalog/format";
 import { isOnPromotion } from "@/lib/catalog/promotion";

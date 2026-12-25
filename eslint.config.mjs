@@ -1,6 +1,10 @@
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 
+const ZOD_IMPORT = { name: "zod", message: "Import z from lib/zod.ts (jitless; NFR-038 CSP without 'unsafe-eval')." };
+// Phase 7b decision A: images go through SiteImage, which skips the optimizer on a closed site.
+const NEXT_IMAGE_IMPORT = { name: "next/image", message: "Use components/SiteImage (works behind the pre-launch protection)." };
+
 const config = [
   {
     ignores: [
@@ -38,10 +42,14 @@ const config = [
     files: ["app/**", "components/**", "context/**", "hooks/**", "lib/**", "services/**", "cms/**"],
     ignores: ["lib/zod.ts"],
     rules: {
-      "no-restricted-imports": [
-        "error",
-        { paths: [{ name: "zod", message: "Import z from lib/zod.ts (jitless; NFR-038 CSP without 'unsafe-eval')." }] },
-      ],
+      "no-restricted-imports": ["error", { paths: [ZOD_IMPORT, NEXT_IMAGE_IMPORT] }],
+    },
+  },
+  {
+    // The one wrapper allowed to import next/image (Phase 7b decision A).
+    files: ["components/SiteImage.tsx"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [ZOD_IMPORT] }],
     },
   },
 ];

@@ -16,6 +16,7 @@
     "test:coverage": "vitest run --coverage",
     "test:int": "vitest run --config vitest.int.config.ts",
     "test:e2e": "playwright test",
+    "test:e2e:prelaunch": "playwright test --config playwright.prelaunch.config.ts",
     "check:sql": "node scripts/check-raw-sql.ts",
     "check:strings": "node scripts/check-ui-strings.ts",
     "check:build-secrets": "node scripts/check-build-secrets.ts",

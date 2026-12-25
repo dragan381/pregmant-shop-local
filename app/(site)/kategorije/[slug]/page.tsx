@@ -19,6 +19,7 @@ import type { CatalogCategory, ListParams } from "@/lib/catalog/types";
 import { siteUrl } from "@/lib/env";
 import { pagedTitle, productCount } from "@/lib/messages/sr";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonLd";
+import { buildRobots, NOINDEX_FOLLOW } from "@/lib/seo/robots";
 import { getCategories, getCategoryBySlug, listProducts } from "@/services/productService";
 import { getSiteSettings } from "@/services/settingsService";
 
@@ -64,7 +65,7 @@ export async function generateMetadata(props: CategoryPageProps): Promise<Metada
       : `${category.name}: ${productCount(result.total)} u ponudi. Pošaljite zahtev za porudžbinu ili nas pozovite.`;
 
   if (hasFiltersOrSort(params)) {
-    return { title, description, robots: { index: false, follow: true } };
+    return { title, description, robots: buildRobots(NOINDEX_FOLLOW) };
   }
   return {
     title,

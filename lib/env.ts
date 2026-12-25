@@ -7,7 +7,7 @@ import { z } from "./zod";
  *
  * Payload variables (DATABASE_URI, PAYLOAD_SECRET, S3_*, SMTP_*) are optional for local and CI use
  * (the public site does not read the database before Phase 9); deployed environments (APP_ENV
- * preview or production) must set the core ones. IP_HASH_SECRET and TRUSTED_IP_HEADER are required
+ * preview or production) must set the core ones, S3 included (Phase 7b). IP_HASH_SECRET and TRUSTED_IP_HEADER are required
  * on every running server from Phase 7.3 (login limit). PAYLOAD_SECRET, when set, has at least 32
  * characters everywhere (NFR-012).
  * A production server (NODE_ENV=production, i.e. `next start`) without APP_ENV refuses to start, so a
@@ -81,6 +81,9 @@ const serverEnvSchema = z
       requireVariable("SITE_URL");
       requireVariable("DATABASE_URI");
       requireVariable("PAYLOAD_SECRET");
+      // Decision 6 (Phase 7b): media live on R2 on both hosts. Without S3 an upload would land on
+      // the container's own disk and be lost at the next deploy.
+      requireVariable("S3_BUCKET");
       // The Secure cookie flag and upgrade-insecure-requests follow SITE_URL (NFR-039, Phase 7.3).
       if (env.SITE_URL !== undefined && !env.SITE_URL.startsWith("https://")) {
         ctx.addIssue({ code: "custom", path: ["SITE_URL"], message: "must be https" });
@@ -96,6 +99,17 @@ const serverEnvSchema = z
     if (env.APP_ENV !== undefined || env.NODE_ENV === "development" || env.NODE_ENV === "production") {
       requireVariable("IP_HASH_SECRET");
       requireVariable("TRUSTED_IP_HEADER");
+    }
+
+    // Partial settings would fail only at the first upload or email (7.1 follow-up, Phase 7b).
+    if (env.S3_BUCKET !== undefined) {
+      for (const name of ["S3_ENDPOINT", "S3_REGION", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"] as const) {
+        requireVariable(name);
+      }
+    }
+    if (env.SMTP_HOST !== undefined && env.APP_ENV && DEPLOYED_ENVS.includes(env.APP_ENV)) {
+      requireVariable("SMTP_PORT");
+      requireVariable("EMAIL_FROM");
     }
 
     // A deployed environment must run a production build: `next dev` would expose dev-only CSP

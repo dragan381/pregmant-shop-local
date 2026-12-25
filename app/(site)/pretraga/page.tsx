@@ -3,6 +3,7 @@ import ProductListing from "@/components/listing/ProductListing";
 import { parseListParams, type RawSearchParams } from "@/lib/catalog/listParams";
 import { isQueryTooShort } from "@/lib/catalog/search";
 import { productCount, queryTooShort, searchDescription, searchTitle } from "@/lib/messages/sr";
+import { buildRobots, NOINDEX_FOLLOW } from "@/lib/seo/robots";
 import { getCategories, listProducts } from "@/services/productService";
 import { getSiteSettings } from "@/services/settingsService";
 
@@ -16,7 +17,7 @@ export async function generateMetadata({ searchParams }: SearchPageProps): Promi
   return {
     title: searchTitle(q),
     description: searchDescription,
-    robots: { index: false, follow: true },
+    robots: buildRobots(NOINDEX_FOLLOW),
   };
 }
 

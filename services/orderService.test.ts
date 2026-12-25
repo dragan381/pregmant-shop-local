@@ -1,9 +1,24 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { FIXTURE_PRODUCTS, placeholderProducts } from "@/data/placeholder";
+import { resetServerEnvCache } from "@/lib/env";
 import { orderForm as m } from "@/lib/messages/sr";
 
 vi.mock("server-only", () => ({}));
 const { submitOrder } = await import("./orderService");
+
+// A local run: the pre-launch protection is off (fail closed otherwise; its cases are in
+// tests/unit/prelaunch-dib.test.ts).
+beforeAll(() => {
+  vi.stubEnv("APP_ENV", "local");
+  vi.stubEnv("IP_HASH_SECRET", "fake-value");
+  vi.stubEnv("TRUSTED_IP_HEADER", "x-forwarded-for");
+  resetServerEnvCache();
+});
+
+afterAll(() => {
+  vi.unstubAllEnvs();
+  resetServerEnvCache();
+});
 
 // The contract of the Phase 5 mock; Phase 10 keeps it (plan §4) and adds storage and the email.
 const cement = placeholderProducts.find((p) => p.sku === FIXTURE_PRODUCTS.portlandCement.sku)!;

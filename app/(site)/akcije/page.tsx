@@ -12,6 +12,7 @@ import {
 } from "@/lib/catalog/listParams";
 import type { ListParams } from "@/lib/catalog/types";
 import { noPromotions, pagedTitle, productCount } from "@/lib/messages/sr";
+import { buildRobots, NOINDEX_FOLLOW } from "@/lib/seo/robots";
 import { getCategories, listProducts } from "@/services/productService";
 import { getSiteSettings } from "@/services/settingsService";
 
@@ -42,7 +43,7 @@ export async function generateMetadata(props: PromotionsPageProps): Promise<Meta
   const { params, result } = await load(props);
   const title = pagedTitle(TITLE, result.page);
   const description = "Građevinski materijal i alat po akcijskim cenama. Pošaljite zahtev za porudžbinu ili nas pozovite.";
-  if (hasFiltersOrSort(params)) return { title, description, robots: { index: false, follow: true } };
+  if (hasFiltersOrSort(params)) return { title, description, robots: buildRobots(NOINDEX_FOLLOW) };
   return { title, description, alternates: { canonical: listUrl(PATH, { ...params, page: result.page }) } };
 }
 

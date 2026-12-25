@@ -8,7 +8,7 @@ import { cspEditorFor, testPageFor } from "./users";
 /**
  * Security headers and CSP on every page type and in the admin (NFR-038, ADR-008.3; Phase 7.3).
  * Each browser page records `securitypolicyviolation` events from the first script on, so a
- * blocked script, style, image or frame fails the test. Phase 7b adds `/health`.
+ * blocked script, style, image or frame fails the test. Phase 7b added `/health` and `/robots.txt`.
  */
 
 const EXPECTED_HEADERS: Record<string, RegExp> = {
@@ -72,11 +72,34 @@ test.describe("public pages (NFR-038)", () => {
     expect(await violations()).toEqual([]);
   });
 
-  for (const path of ["/zahtev/provera?ids=1", "/api/products?limit=1"]) {
+  for (const path of ["/zahtev/provera?ids=1", "/api/products?limit=1", "/health", "/robots.txt"]) {
     test(`${path}: the headers on a data route`, async ({ request }) => {
       expectSecurityHeaders(await request.get(path), path);
     });
   }
+
+  test("/health answers 200 with no data (FR-144)", async ({ request }) => {
+    const response = await request.get("/health");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["cache-control"]).toBe("no-store");
+    expect(await response.json()).toEqual({ status: "ok" });
+  });
+
+  test("/robots.txt blocks nothing while the protection is off (FR-103; the sitemap line comes in Phase 9)", async ({ request }) => {
+    const body = await (await request.get("/robots.txt")).text();
+    expect(body).toMatch(/User-Agent: \*/i);
+    expect(body).not.toMatch(/Disallow: \/\s*$/m);
+    expect((await request.get("/")).headers()["x-robots-tag"]).toBeUndefined();
+  });
+
+  test("images use Next's optimizer while the protection is off (Phase 7b decision A)", async ({ request }) => {
+    const html = await (await request.get("/")).text();
+    const optimized = /<img\b[^>]*\bsrc="(\/_next\/image\?[^"]+)"/.exec(html)?.[1];
+    expect(optimized, "an optimized image on the home page").toBeDefined();
+    const image = await request.get(optimized!.replaceAll("&amp;", "&"));
+    expect(image.status()).toBe(200);
+    expect(image.headers()["content-type"]).toMatch(/^image\//);
+  });
 
   test("bad input to the shop's data route gets a plain error, no internals (NFR-046, review MINOR 13)", async ({ request }) => {
     const leaks = [/\bat\s+\S+\s+\(/, /"stack"/, /node_modules/, /[A-Za-z]:\\|\/app\//, /\bSELECT\b|\bWHERE\b/i];

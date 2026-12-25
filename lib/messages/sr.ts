@@ -74,6 +74,8 @@ export const orderHasUnavailable = "Neki proizvodi više nisu dostupni. Uklonite
 /** proxy.ts (NFR-041): a POST to the shop above 100 KB, or without a declared length. */
 export const requestTooLarge = "Zahtev je prevelik.";
 export const requestLengthRequired = "Zahtev nema navedenu veličinu.";
+/** proxy.ts (FR-105): every request without the pre-launch credentials on a closed environment. */
+export const prelaunchClosed = "Sajt je u pripremi.";
 export const orderRateLimited = "Previše zahteva sa ove adrese. Pokušajte ponovo za 10 minuta ili nas pozovite.";
 export const removeMarkedProducts = "Uklonite označene proizvode da biste poslali zahtev.";
 export const orderReceived =

@@ -1,0 +1,91 @@
+# Production on the Metoda VPS (plan decision 6; full runbook in Phase 11b: docs/runbooks/vps-metoda.md).
+# The images are the ones CI built and the preview tested; nothing is built on the server.
+#
+#   APP_IMAGE=<registry>/pregmat:<sha> MIGRATE_IMAGE=<registry>/pregmat-migrate:<sha> \
+#     docker compose -f docker-compose.prod.yml run --rm migrate      # pg_dump first (plan §6)
+#   APP_IMAGE=... docker compose -f docker-compose.prod.yml up -d app caddy
+#   MIGRATE_IMAGE=... docker compose -f docker-compose.prod.yml run --rm migrate npm run seed -- admin <email>
+#
+# Secrets live in .env.production and .env.postgres on the server only (never in git, NFR-012).
+# Postgres publishes no port and sits on an internal network only (NFR-046); only Caddy listens on
+# 80 and 443. The app listens on the compose network only, so it cannot be reached past Caddy.
+x-logging: &logging
+  # The VPS disk must not fill up with container logs (Phase 7b review MINOR 12).
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  app:
+    image: ${APP_IMAGE:?set APP_IMAGE to <registry>/pregmat:<sha>}
+    restart: unless-stopped
+    init: true
+    logging: *logging
+    env_file: .env.production
+    environment:
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      # Caddy overwrites X-Real-IP with the caller's address (Caddyfile), so the limits read it.
+      TRUSTED_IP_HEADER: x-real-ip
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal, edge]
+
+  # One-off: `docker compose run --rm migrate` before each `up` of a new image.
+  migrate:
+    image: ${MIGRATE_IMAGE:?set MIGRATE_IMAGE to <registry>/pregmat-migrate:<sha>}
+    profiles: [migrate]
+    init: true
+    logging: *logging
+    env_file: .env.production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal]
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    env_file: .env.postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN to the production host name}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [edge]
+
+networks:
+  # No route to the outside: Postgres is reachable from the app and the migrate job only.
+  internal:
+    internal: true
+  # The app needs outbound access (R2, SMTP) and Caddy needs the internet.
+  edge: {}
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

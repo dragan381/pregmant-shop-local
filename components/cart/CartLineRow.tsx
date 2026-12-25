@@ -1,7 +1,7 @@
 "use client";
 
 import type { MouseEvent } from "react";
-import Image from "next/image";
+import Image from "@/components/SiteImage";
 import Link from "next/link";
 import { AlertCircle, Package, Trash2 } from "lucide-react";
 import QuantityStepper from "@/components/product/QuantityStepper";

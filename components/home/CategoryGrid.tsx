@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/SiteImage";
 import Link from "next/link";
 import { categoryHref } from "@/components/layout/siteLinks";
 import PlaceholderImage from "@/components/product/PlaceholderImage";

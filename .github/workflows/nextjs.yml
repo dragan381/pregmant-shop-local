@@ -1,5 +1,5 @@
 # CI for the PREGMAT server app (plan §5, NFR-024). No deployment here: GitHub Pages and the static
-# export were removed in Phase 1a (ADR-006). The preview deployment job arrives in Phase 7b.
+# export were removed in Phase 1a (ADR-006). The image build and preview deployment jobs arrive in 7b-2.
 # From Phase 7.1 the job has Postgres and Mailpit service containers: migrations, a schema drift check,
 # integration tests and the E2E test accounts use them. The build itself runs without DATABASE_URI.
 name: CI
@@ -36,7 +36,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
       mailpit:
-        image: axllent/mailpit
+        image: axllent/mailpit:v1.35.1
         ports:
           - 1025:1025
           - 8025:8025
@@ -175,6 +175,13 @@ jobs:
           SMTP_PORT: "1025"
           EMAIL_FROM: ci@pregmat.local
         run: npm run test:e2e
+
+      # US-019 (FR-105, FR-142 to FR-144; Phase 7b): the same build started as a closed preview on
+      # port 3100, with fake pre-launch credentials from playwright.prelaunch.config.ts.
+      - name: Pre-launch protection E2E (US-019)
+        env:
+          DATABASE_URI: postgres://pregmat:pregmat_ci@localhost:5432/pregmat # gitleaks:allow (CI service container)
+        run: npm run test:e2e:prelaunch
 
       # Traces of failed attempts (trace: retain-on-failure in CI), so a CI-only failure can be
       # diagnosed. Also when the retry passed (a flaky test): test-results/ then holds only the

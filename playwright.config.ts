@@ -11,6 +11,8 @@ const baseURL = `http://localhost:${port}`;
  */
 export default defineConfig({
   testDir: "./e2e",
+  // Needs a closed (preview) server of its own: `npm run test:e2e:prelaunch` (Phase 7b).
+  testIgnore: "prelaunch.spec.ts",
   // Admin test accounts and pages in the app's database (Phases 7.1, 7.2; plan §5).
   globalSetup: "./e2e/global-setup.ts",
   // Removes the per-browser test pages again (Phase 7.2).

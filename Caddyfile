@@ -1,0 +1,15 @@
+# Production reverse proxy on the VPS (docker-compose.prod.yml). Automatic TLS from Let's Encrypt
+# for SITE_DOMAIN once DNS points at the server.
+{$SITE_DOMAIN} {
+	# FR-079: 10 MB uploads plus multipart overhead; anything larger is refused here (H1 re-run in 11b).
+	request_body {
+		max_size 12MB
+	}
+
+	encode zstd gzip
+
+	reverse_proxy app:3000 {
+		# Overwrite, never append: the app's limits read this one value (NFR-050, 7.3 follow-up 2).
+		header_up X-Real-IP {remote_host}
+	}
+}

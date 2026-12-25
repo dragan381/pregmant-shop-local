@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Roboto } from "next/font/google";
+import { notFound } from "next/navigation";
 import SiteProviders from "@/components/SiteProviders";
 import SiteFooter from "@/components/layout/SiteFooter";
 import SiteHeader from "@/components/layout/SiteHeader";
 import TrustBar from "@/components/layout/TrustBar";
-import { siteUrl } from "@/lib/env";
+import { getServerEnv, siteUrl } from "@/lib/env";
+import { isProtectionActive } from "@/lib/security/prelaunch";
+import { currentRequestHasPrelaunchAccess } from "@/lib/security/prelaunchGuards";
+import { buildRobots } from "@/lib/seo/robots";
 import { getSiteSettings } from "@/services/settingsService";
 import "@/styles/globals.css";
 
@@ -29,6 +33,8 @@ export function generateMetadata(): Metadata {
   return {
     metadataBase: new URL(siteUrl()),
     title: { default: "PREGMAT", template: "%s | PREGMAT" },
+    // FR-142: one `noindex, nofollow` for every page while the pre-launch protection is on.
+    robots: buildRobots(),
   };
 }
 
@@ -37,11 +43,14 @@ export function generateMetadata(): Metadata {
  * Every page shares the shell: sticky header, trust bar, page content and footer.
  */
 export default async function SiteLayout({ children }: { children: ReactNode }) {
+  // Defence in depth behind proxy.ts (ADR-008.4): no shop content without the pre-launch credentials.
+  if (!(await currentRequestHasPrelaunchAccess())) notFound();
   const settings = await getSiteSettings();
   return (
     <html lang="sr-Latn" className={roboto.variable}>
       <body suppressHydrationWarning>
-        <SiteProviders>
+        {/* Next's optimizer cannot pass the pre-launch credentials on (Phase 7b decision A). */}
+        <SiteProviders imagesUnoptimized={isProtectionActive(getServerEnv())}>
           <a
             href="#sadrzaj"
             className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-3 focus:text-foreground focus:ring-2 focus:ring-ring"
